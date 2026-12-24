@@ -26,7 +26,11 @@
   if (isSupportedInquirePath(document)) {
     const prepareTurnstile = () => {
       const widget = document.querySelector<HTMLElement>(".cf-turnstile[data-sitekey]");
-      if (!widget) {
+      if (
+        !widget ||
+        !isLoginPage(document) ||
+        widget.closest("form") !== loginLocale.getLoginForm(document)
+      ) {
         return false;
       }
       if (widget.childElementCount === 0) {
@@ -96,7 +100,7 @@
     }
     const identifiedSurface = identifyLib.identifyLoginSurface(targetDocument);
     if (!identifiedSurface) {
-      retryFn();
+      onReady();
       return;
     }
 

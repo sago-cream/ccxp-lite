@@ -6,7 +6,7 @@
     return;
   }
   const { TOKENS } = shared;
-  const { prepareLegacySurface } = uiLegacyStyle;
+  const { isLegacyMainDocument, prepareLegacySurface } = uiLegacyStyle;
   const { getSidebarUiState, persistSidebarScroll } = sidebarState;
   const INITIAL_MAIN_URL_STORAGE_KEY =
     "ccxp-lite-sidebar-initial-main-url::/ccxp/INQUIRE/select_entry.php";
@@ -144,7 +144,7 @@
 
   function simplifyEmbeddedFrame(frame: HTMLIFrameElement) {
     const frameDocument = frame.contentDocument;
-    if (!frameDocument) {
+    if (!frameDocument || !isLegacyMainDocument(frameDocument)) {
       return;
     }
     prepareLegacySurface(frameDocument, "main");

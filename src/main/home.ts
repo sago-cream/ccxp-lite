@@ -45,7 +45,8 @@
     info.element.classList.add("ccxp-home-info");
     info.element.querySelector("button")?.append(label);
     header.append(info.element);
-    const contact = targetDocument.querySelector('a[href="/ccxp/INQUIRE/inquire_cpr.html"]');
+    const table = targetDocument.querySelector("body > table:has(.td_item)");
+    const contact = table?.querySelector('a[href="/ccxp/INQUIRE/inquire_cpr.html"]');
     const content = targetDocument.createElement("main");
     content.className = "ccxp-home-content";
     mountHomeSearch(targetDocument, content, english, getNavFrame, readSidebarVariant);
@@ -66,14 +67,16 @@
       "\u82E5\u60A8\u5728\u4F7F\u7528\u6821\u52D9\u8CC7\u8A0A\u7CFB\u7D71\u6642\uFF0C\u4F7F\u7528\u4E0B\u5217\u4E4B\u5B50\u9805\u76EE\u7CFB\u7D71\u6642",
       "\u3010\u6821\u52D9\u8CC7\u8A0A\u7CFB\u7D71\u670D\u52D9\u516C\u544A\u3011",
     ];
-    const table = targetDocument.querySelector("body > table");
-    for (const row of table?.querySelectorAll("tr") ?? []) {
+    for (const row of table?.querySelectorAll(":scope > tbody > tr") ?? []) {
+      if (row.querySelector("a, button, input, select, textarea, iframe, [role], [tabindex]")) {
+        continue;
+      }
       const text = row.textContent.trim();
       if (text === "" || prefixes.some((prefix) => text.startsWith(prefix))) {
         row.remove();
       }
     }
-    if (table?.textContent.trim() === "") {
+    if (table && !table.querySelector("tr")) {
       table.remove();
     }
     targetDocument.body.prepend(header, content);

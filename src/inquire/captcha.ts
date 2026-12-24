@@ -17,7 +17,8 @@
 })(globalThis);
 
 function isInquireCaptchaPage(targetDocument: Document, loginLocale: CcxpLiteLoginLocale) {
-  if (loginLocale.isLoginPage(targetDocument)) {
+  // At document start the login form may not have been parsed yet.
+  if (loginLocale.isSupportedInquirePath(targetDocument)) {
     return false;
   }
   const hostName = targetDocument.location.hostname.toLowerCase();

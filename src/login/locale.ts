@@ -8,14 +8,19 @@
   }
 
   function isLoginPage(targetDocument: Document) {
-    if (!isSupportedInquirePath(targetDocument)) {
+    if (
+      !isSupportedInquirePath(targetDocument) ||
+      namespace.uiLegacyStyle?.isNativeSurface(targetDocument) === true
+    ) {
       return false;
     }
-    return Boolean(getLoginForm(targetDocument) ?? hasLoginTabContent(targetDocument));
-  }
-
-  function hasLoginTabContent(targetDocument: Document) {
-    return Boolean(targetDocument.querySelector(".tab, .tabcontent"));
+    const form = getLoginForm(targetDocument);
+    return Boolean(
+      form?.closest("td") &&
+      form.querySelector("input[name='account']") &&
+      form.querySelector("input[name='passwd'][type='password']") &&
+      /(?:^|\/)(?:pre_)?select_entry\.php(?:[#?]|$)/i.test(form.getAttribute("action") ?? ""),
+    );
   }
 
   function resolveLoginLocale(

@@ -69,14 +69,13 @@
       return;
     }
 
-    ensureThemeDocument(navDocument, "nav");
-    ensureThemeDocument(hostDocument, "nav");
     const strings = getLocalizedStrings(resolveLocaleFromDocument(navDocument));
     const model = buildSidebarModel(navDocument, strings);
-    if (!model) {
-      retry();
+    if (!model || model.categories.length === 0) {
       return;
     }
+    ensureThemeDocument(navDocument, "nav");
+    ensureThemeDocument(hostDocument, "nav");
     const state = getSidebarUiState(hostDocument);
     const rerenderBinding = getOrCreateRerenderBinding(hostDocument);
     captureInitialMainFrameUrl();

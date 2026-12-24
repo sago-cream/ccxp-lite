@@ -97,6 +97,47 @@
     cleanLegacyAttributes(rootNode);
   }
 
+  // The portal owns mode switching even when it renders its legacy layout.
+  const nativeSelector = [
+    'script[src*="/sa/portal/portal.js"]',
+    'script[src*="/sa/portal/module.js"]',
+    "html[data-ccxp-site-mode]",
+    "#ccxp-site-controls",
+    ".ccxp-site-toolbar [data-ccxp-site-menu]",
+    "main.ccxp-login-main",
+    ".ccxp-native-login-rail",
+    "[data-ccxp-ui-mode]",
+    "template[data-ccxp-home]",
+    "[data-ccxp-survey-native]",
+    "[data-ccxp-survey-template]",
+    "[data-ccxp-preserve-layout]",
+  ].join(",");
+
+  function isNativeSurface(doc: Document) {
+    return Boolean(doc.querySelector(nativeSelector));
+  }
+
+  function isLegacyMainDocument(doc: Document) {
+    const body = doc.querySelector("body");
+    if (!body || isNativeSurface(doc) || body.querySelector("main, [role=main]")) {
+      return false;
+    }
+    if (/\/ccxp\/inquire\/xp03_m\.htm$/i.test(doc.location.pathname)) {
+      return (
+        Boolean(body.querySelector(":scope > table .td_item")) &&
+        !body.querySelector("[role=search], input[type=search]")
+      );
+    }
+    // The closed evaluation period is a plain bilingual message with a line break.
+    if (body.querySelector(":scope > br") && !body.querySelector(":scope > :not(br)")) {
+      return /\/jhb23001\.php$/i.test(doc.location.pathname);
+    }
+    return (
+      body.matches("[background], [bgcolor]") ||
+      Boolean(body.querySelector(":scope > table[width], form > table"))
+    );
+  }
+
   function prepareLegacySurface(
     targetDocument: Document,
     scope: string,
@@ -134,5 +175,10 @@
     }
   }
 
-  namespace.uiLegacyStyle = { adaptLegacyStyles, prepareLegacySurface };
+  namespace.uiLegacyStyle = {
+    adaptLegacyStyles,
+    isLegacyMainDocument,
+    isNativeSurface,
+    prepareLegacySurface,
+  };
 })(globalThis);
