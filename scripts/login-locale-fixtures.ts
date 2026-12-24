@@ -82,7 +82,22 @@ export async function captureLoginLocales(
           locale === "zh" ? "\u5BC6\u78BC\u898F\u5247" : "Password rules",
         );
       }
+      // The landing marker can precede the logo decode and the button color transition.
+      await page
+        .locator(".ccxp-lite-landing-brand-logo")
+        .evaluate(async (logo: HTMLImageElement) => { await logo.decode(); });
       await page.evaluate(async () => await document.fonts.ready);
+      await page.waitForFunction(() => {
+        const button = document.querySelector(".ccxp-lite-login-primary-button");
+        if (!button) {
+          return false;
+        }
+        const style = getComputedStyle(button);
+        return (
+          style.backgroundColor !== "rgba(0, 0, 0, 0)" &&
+          button.getAnimations().every((animation) => animation.playState !== "running")
+        );
+      });
       const file = `login-locale-${locale}-${width}.png`;
       await page.screenshot({
         path: path.join(output, file),
