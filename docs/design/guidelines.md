@@ -41,3 +41,10 @@ languages. Update examples with shared UI changes and verify the affected CCXP p
 
 New windows at 600px or below start in the full-width Menu when no mode has been saved. A saved
 Sidebar or Menu choice takes precedence. Keep the compact Sidebar available as an explicit preference.
+
+## Main frame styles
+
+Use `src/main/content.css` for the extension's full main frame. The native CCXP portal
+consumes `src/main/portal.css` for the home page and announcements. Keep the shared
+rules in `src/main/styles/` and preserve their relative order in both entries. Include
+module-specific rules such as Kendo grids and staff history only in the full entry.

@@ -1,0 +1,214 @@
+/* Preserve Kendo icon fonts on spans and pager links. */
+html[data-ccxp-lite-scope="main"] body:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] table:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] tbody:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] tr:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] td:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] th:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] input:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] select:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] textarea:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] button:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] a:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] font:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] div:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] span:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] p:where(:not(.k-icon)),
+html[data-ccxp-lite-scope="main"] li:where(:not(.k-icon)) {
+  font-family: var(--ccxp-lite-font-sans) !important;
+}
+
+html[data-ccxp-lite-scope="main"] body {
+  color: var(--ccxp-lite-type-body-color);
+  font: var(--ccxp-lite-type-body);
+}
+
+/* Calendar links use Kendo's date, disabled, and adjacent-month styles. */
+html[data-ccxp-lite-scope="main"]
+  a:not(.button):not([class*="button" i]):where(:not(.k-icon, .k-calendar *)) {
+  color: var(--ccxp-lite-type-primary-link-color);
+  font: inherit;
+  font-weight: var(--ccxp-lite-font-weight-semibold);
+  text-decoration: none;
+}
+
+html[data-ccxp-lite-scope="main"]
+  a:not(.button):not([class*="button" i]):where(:not(.k-icon, .k-calendar *)):hover {
+  color: var(--ccxp-lite-type-primary-link-color);
+  transform: none !important;
+  text-decoration: underline;
+}
+
+html[data-ccxp-lite-scope="main"] .td26 {
+  color: var(--ccxp-lite-type-page-title-color);
+  font: var(--ccxp-lite-type-page-title);
+}
+
+html[data-ccxp-lite-scope="main"] .td17 {
+  color: var(--ccxp-lite-type-body-strong-color);
+  font: var(--ccxp-lite-type-body-strong);
+}
+
+html[data-ccxp-lite-scope="main"] .td15,
+html[data-ccxp-lite-scope="main"] .opt,
+html[data-ccxp-lite-scope="main"] .opt1,
+html[data-ccxp-lite-scope="main"] li.td15,
+html[data-ccxp-lite-scope="main"] td[style*="color:#333344" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #333344" i] {
+  color: var(--ccxp-lite-type-body-color);
+  font: var(--ccxp-lite-type-body);
+}
+
+html[data-ccxp-lite-scope="main"] .td_item,
+html[data-ccxp-lite-scope="main"] b,
+html[data-ccxp-lite-scope="main"] strong {
+  color: var(--ccxp-lite-type-body-strong-color);
+  font-weight: var(--ccxp-lite-font-weight-strong);
+}
+
+html[data-ccxp-lite-scope="main"] .td_item {
+  font-size: var(--ccxp-lite-font-size-body);
+}
+
+html[data-ccxp-lite-scope="main"] td[style*="color:#ffffff" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #ffffff" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:#fff" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #fff" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:white" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: white" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:rgb(255,255,255)" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: rgb(255,255,255)" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:rgb(255, 255, 255)" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: rgb(255, 255, 255)" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#ffffff" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #ffffff" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#fff" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #fff" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:white" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: white" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:rgb(255,255,255)" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: rgb(255,255,255)" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:rgb(255, 255, 255)" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: rgb(255, 255, 255)" i],
+html[data-ccxp-lite-scope="main"] font[color="#ffffff" i],
+html[data-ccxp-lite-scope="main"] font[color="#fff" i],
+html[data-ccxp-lite-scope="main"] font[color="white" i],
+html[data-ccxp-lite-scope="main"] [color="#ffffff" i],
+html[data-ccxp-lite-scope="main"] [color="#fff" i],
+html[data-ccxp-lite-scope="main"] [color="white" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#ffffff" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #ffffff" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#fff" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #fff" i],
+html[data-ccxp-lite-scope="main"] [style*="color:white" i],
+html[data-ccxp-lite-scope="main"] [style*="color: white" i],
+html[data-ccxp-lite-scope="main"] [style*="color:rgb(255,255,255)" i],
+html[data-ccxp-lite-scope="main"] [style*="color: rgb(255,255,255)" i],
+html[data-ccxp-lite-scope="main"] [style*="color:rgb(255, 255, 255)" i],
+html[data-ccxp-lite-scope="main"] [style*="color: rgb(255, 255, 255)" i] {
+  color: var(--ccxp-lite-text) !important;
+}
+
+html[data-ccxp-lite-scope="main"] td[style*="color:navy" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: navy" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:#0000ff" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #0000ff" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:#00f" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #00f" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:blue" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: blue" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#032274" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #032274" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#0000ff" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #0000ff" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#00f" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #00f" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:navy" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: navy" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:blue" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: blue" i],
+html[data-ccxp-lite-scope="main"] font[color="#032274" i],
+html[data-ccxp-lite-scope="main"] font[color="#0000ff" i],
+html[data-ccxp-lite-scope="main"] font[color="#00f" i],
+html[data-ccxp-lite-scope="main"] font[color="navy" i],
+html[data-ccxp-lite-scope="main"] font[color="blue" i],
+html[data-ccxp-lite-scope="main"] [color="#032274" i],
+html[data-ccxp-lite-scope="main"] [color="#0000ff" i],
+html[data-ccxp-lite-scope="main"] [color="#00f" i],
+html[data-ccxp-lite-scope="main"] [color="navy" i],
+html[data-ccxp-lite-scope="main"] [color="blue" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#032274" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #032274" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#0000ff" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #0000ff" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#00f" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #00f" i],
+html[data-ccxp-lite-scope="main"] [style*="color:navy" i],
+html[data-ccxp-lite-scope="main"] [style*="color: navy" i],
+html[data-ccxp-lite-scope="main"] [style*="color:blue" i],
+html[data-ccxp-lite-scope="main"] [style*="color: blue" i] {
+  color: var(--ccxp-lite-type-info-color) !important;
+  font-weight: var(--ccxp-lite-font-weight-strong) !important;
+}
+
+html[data-ccxp-lite-scope="main"] td[style*="color:#ff0000" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #ff0000" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:#ff4444" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #ff4444" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:red" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: red" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:#900000" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #900000" i],
+html[data-ccxp-lite-scope="main"] td[style*="color:#dd0000" i],
+html[data-ccxp-lite-scope="main"] td[style*="color: #dd0000" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#ff4444" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #ff4444" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#ff0000" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #ff0000" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#900000" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #900000" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:#dd0000" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: #dd0000" i],
+html[data-ccxp-lite-scope="main"] a[style*="color:red" i],
+html[data-ccxp-lite-scope="main"] a[style*="color: red" i],
+html[data-ccxp-lite-scope="main"] font[color="#ff4444" i],
+html[data-ccxp-lite-scope="main"] font[color="#ff0000" i],
+html[data-ccxp-lite-scope="main"] font[color="#900000" i],
+html[data-ccxp-lite-scope="main"] font[color="#dd0000" i],
+html[data-ccxp-lite-scope="main"] font[color="red" i],
+html[data-ccxp-lite-scope="main"] [color="#ff4444" i],
+html[data-ccxp-lite-scope="main"] [color="#ff0000" i],
+html[data-ccxp-lite-scope="main"] [color="#900000" i],
+html[data-ccxp-lite-scope="main"] [color="#dd0000" i],
+html[data-ccxp-lite-scope="main"] [color="red" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#ff4444" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #ff4444" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#ff0000" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #ff0000" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#900000" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #900000" i],
+html[data-ccxp-lite-scope="main"] [style*="color:#dd0000" i],
+html[data-ccxp-lite-scope="main"] [style*="color: #dd0000" i],
+html[data-ccxp-lite-scope="main"] [style*="color:red" i],
+html[data-ccxp-lite-scope="main"] [style*="color: red" i] {
+  color: var(--ccxp-lite-type-danger-color) !important;
+  font-weight: var(--ccxp-lite-font-weight-strong) !important;
+}
+
+html[data-ccxp-lite-scope="main"] font[size="2" i],
+html[data-ccxp-lite-scope="main"] [size="2" i] {
+  color: var(--ccxp-lite-type-caption-color) !important;
+  font: var(--ccxp-lite-type-caption) !important;
+}
+
+body.ccxp-lite-main-skin {
+  padding: var(--ccxp-lite-spacing-lg);
+}
+
+html[data-ccxp-lite-scope="main"][data-ccxp-lite-sidebar-variant="classic"] {
+  scrollbar-gutter: stable;
+}
+
+body.ccxp-lite-main-skin[data-ccxp-lite-sidebar-variant="classic"] {
+  scrollbar-gutter: stable both-edges;
+}

@@ -30,6 +30,7 @@
         "login/primitives/*.css",
         "login/components/*.css",
         "main/content.css",
+        "main/styles/*.css",
         "menu/content.css",
         "menu/host/*.css",
         "menu/primitives/*.css",
