@@ -26,9 +26,10 @@
   const SIDEBAR_VARIANT_DATASET_KEY = "ccxpLiteSidebarVariant";
   const LAB_SCROLLBAR_INLINE_COMPENSATION_CSS_VAR = "--ccxp-lite-lab-scrollbar-inline-compensation";
   let attempts = 0;
+  const initialLogin = isLoginPage(document);
   trackPageView?.(document, {
-    page_surface: isLoginPage(document) ? "login" : "inquire",
-    sidebar_variant: isLoginPage(document) ? undefined : readSidebarVariant(),
+    page_surface: initialLogin ? "login" : "inquire",
+    sidebar_variant: initialLogin ? undefined : readSidebarVariant(),
   });
   const loadingState = initializeLoadingSprite(document);
   sharedLib.addCleanupTask(() => {
@@ -76,12 +77,12 @@
     const navFrame = frames.nav;
     const mainFrame = frames.main;
     applyFramesetLayout();
-    attachFrameListener(navFrame, () => {
+    attachFrameListener(navFrame, "nav", () => {
       sidebarLib.simplifySidebar(navFrame, retry);
       updateLoadingStateForNav(navFrame);
       markMainReady();
     });
-    attachFrameListener(mainFrame, () => {
+    attachFrameListener(mainFrame, "main", () => {
       simplifyMainFrame(mainFrame);
       sidebarLib.simplifySidebar(navFrame, retry);
     });
@@ -191,13 +192,16 @@
     return { top, nav, main };
   }
 
-  function attachFrameListener(frame: HTMLIFrameElement, callback: () => void) {
+  function attachFrameListener(
+    frame: HTMLIFrameElement,
+    scope: "main" | "nav",
+    callback: () => void,
+  ) {
     if (frame.dataset.ccxpLiteListenerAttached === "true") {
       return;
     }
     const { dataset } = frame;
     dataset.ccxpLiteListenerAttached = "true";
-    const scope = frame === findFrames().main ? "main" : "nav";
     // Legacy pages can replace the document root without navigating the frame.
     const observer = new MutationObserver(() => {
       const doc = frame.contentDocument;

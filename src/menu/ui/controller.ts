@@ -107,7 +107,9 @@
       const rerender = () => {
         this.render();
       };
-      if (!searchOnly) {mountSidebarVariantSwitch(this.hostDocument, state, this.strings, rerender);}
+      if (!searchOnly) {
+        mountSidebarVariantSwitch(this.hostDocument, state, this.strings, rerender);
+      }
       if (trackedVariants.get(this.hostDocument) !== state.sidebarVariant) {
         trackedVariants.set(this.hostDocument, state.sidebarVariant);
         app.shared?.trackEvent?.(
