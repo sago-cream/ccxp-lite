@@ -173,18 +173,17 @@
 
   function triggerCleanup() {
     if (isArray(namespace.cleanupTasks)) {
-      for (const task of namespace.cleanupTasks) {
+      for (const task of namespace.cleanupTasks.splice(0)) {
         try {
           task();
         } catch {
           // Ignore cleanup errors
         }
       }
-      namespace.cleanupTasks = [];
     }
   }
 
-  function addCleanupTask(task: () => void) {
+  function addCleanupTask(task: () => void, owner?: Document) {
     if (typeof task !== "function") {
       return;
     }
@@ -195,7 +194,20 @@
     if (!isArray(namespace.cleanupTasks)) {
       namespace.cleanupTasks = [];
     }
-    namespace.cleanupTasks.push(task);
+    const view = owner?.defaultView;
+    if (!view || owner === document) {
+      namespace.cleanupTasks.push(task);
+      return;
+    }
+    const tasks = namespace.cleanupTasks;
+    const release = () => {
+      view.removeEventListener("pagehide", release);
+      const index = tasks.indexOf(release);
+      if (index !== -1) {tasks.splice(index, 1);}
+      task();
+    };
+    view.addEventListener("pagehide", release, { once: true });
+    tasks.push(release);
   }
 
   function verifyContextMonitorTick() {

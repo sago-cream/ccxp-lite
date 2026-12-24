@@ -432,7 +432,7 @@
         profileCleanups.get(targetDocument)?.();
         profileCleanups.delete(targetDocument);
         registeredDocuments.delete(targetDocument);
-      });
+      }, targetDocument);
     }
     const mount =
       state.sidebarVariant === "layered"

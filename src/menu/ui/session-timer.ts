@@ -136,10 +136,14 @@
     const stateLabels = english
       ? { on: "On", off: "Off" }
       : { on: "\u958B\u555F", off: "\u95DC\u9589" };
+    let lastVisible: boolean | undefined;
     const update = () => {
-      toggle.title = getVisible() ? hideLabel : showLabel;
-      toggle.setAttribute("aria-checked", String(getVisible()));
-      toggleValue.textContent = getVisible() ? stateLabels.on : stateLabels.off;
+      if (lastVisible !== getVisible()) {
+        lastVisible = getVisible();
+        toggle.title = getVisible() ? hideLabel : showLabel;
+        toggle.setAttribute("aria-checked", String(getVisible()));
+        toggleValue.textContent = getVisible() ? stateLabels.on : stateLabels.off;
+      }
       const remaining = readClock(topDocument);
       timer.hidden = !getVisible() || remaining === undefined;
       if (remaining === undefined) {

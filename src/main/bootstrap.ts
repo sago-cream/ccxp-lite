@@ -194,28 +194,34 @@
     if (frame.dataset.ccxpLiteListenerAttached === "true") {
       return;
     }
-    frame.addEventListener("load", callback);
-    const targetFrame = frame;
-    targetFrame.dataset.ccxpLiteListenerAttached = "true";
-    const poll = () => {
-      if (!sharedLib.ensureContextValid()) {
-        return;
-      }
-      try {
-        const doc = frame.contentDocument;
-        if (doc && doc.readyState !== "loading") {
-          const isMain = (frame.getAttribute("name") ?? "").toLowerCase() === "main";
-          const expectedScope = isMain ? "main" : "nav";
-          if (doc.documentElement.dataset.ccxpLiteScope !== expectedScope) {
-            callback();
-          }
-        }
-      } catch {
-        // Ignore cross-origin frame access errors.
-      }
-      globalThis.requestAnimationFrame(poll);
+    const { dataset } = frame;
+    dataset.ccxpLiteListenerAttached = "true";
+    const scope = frame === findFrames().main ? "main" : "nav";
+    // Legacy pages can replace the document root without navigating the frame.
+    const observer = new MutationObserver(() => {
+      const doc = frame.contentDocument;
+      if (!doc?.documentElement || doc.readyState === "loading") {return;}
+      observeDocument();
+      if (doc.documentElement.dataset.ccxpLiteScope !== scope && sharedLib.ensureContextValid())
+        {callback();}
+    });
+    function observeDocument() {
+      observer.disconnect();
+      const doc = frame.contentDocument;
+      if (!doc?.documentElement) {return;}
+      observer.observe(doc, { childList: true });
+      observer.observe(doc.documentElement, { attributeFilter: ["data-ccxp-lite-scope"] });
+    }
+    const loaded = () => {
+      observeDocument();
+      if (sharedLib.ensureContextValid()) {callback();}
     };
-    globalThis.requestAnimationFrame(poll);
+    frame.addEventListener("load", loaded);
+    observeDocument();
+    sharedLib.addCleanupTask(() => {
+      observer.disconnect();
+      frame.removeEventListener("load", loaded);
+    });
   }
 
   function retry() {
@@ -338,7 +344,6 @@
     const info = namespace.uiPopover.mountInfoPopoverContent(targetDocument, list, label);
     info.element.classList.add("ccxp-home-info");
     info.element.querySelector("button")?.append(label);
-    sharedLib.addCleanupTask(info.destroy);
     header.append(info.element);
     const contact = targetDocument.querySelector('a[href="/ccxp/INQUIRE/inquire_cpr.html"]');
     const content = targetDocument.createElement("main");
@@ -468,9 +473,9 @@
       parent.append(text.slice(0, index), match, text.slice(index + query.length));
     };
     const renderSearch = () => {
-      const navDocument = findFrames().nav?.contentDocument;
-      const model = navDocument ? sidebarData.buildSidebarModel(navDocument, strings) : undefined;
       const query = input.value.trim();
+      const navDocument = query === "" ? undefined : findFrames().nav?.contentDocument;
+      const model = navDocument ? sidebarData.buildSidebarModel(navDocument, strings) : undefined;
       clear.hidden = input.value === "";
       results.textContent = "";
       results.hidden = query === "" || !model;
@@ -705,8 +710,7 @@
       targetDocument.removeEventListener("click", outsideClick);
       navFrame?.removeEventListener("load", render);
     };
-    targetDocument.defaultView?.addEventListener("pagehide", cleanup, { once: true });
-    sharedLib.addCleanupTask(cleanup);
+    sharedLib.addCleanupTask(cleanup, targetDocument);
     render();
   }
 

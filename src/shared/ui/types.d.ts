@@ -186,7 +186,6 @@ declare global {
       createPasswordVisibilityIcon: (targetDocument: Document, visible: boolean) => SVGSVGElement;
       createLandingExternalLinkIcon: (targetDocument: Document) => SVGSVGElement;
       createAnnouncementMegaphoneIcon: (targetDocument: Document) => SVGSVGElement;
-      createInfoMarker: (targetDocument: Document) => SVGSVGElement;
     };
     uiButtons?: {
       createButton: (

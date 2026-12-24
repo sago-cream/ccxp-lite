@@ -276,7 +276,7 @@ declare global {
           ) => void;
         }
       | undefined;
-    addCleanupTask: (task: () => void) => void;
+    addCleanupTask: (task: () => void, owner?: Document) => void;
   }
 
   interface CcxpLiteSharedTheme {
@@ -342,7 +342,7 @@ declare global {
     invalidateContext: () => void;
     getRuntimeSafely: () => CcxpLiteRuntime | undefined;
     getLocalStorageAreaSafely: CcxpLiteSharedDom["getLocalStorageAreaSafely"];
-    addCleanupTask: (task: () => void) => void;
+    addCleanupTask: (task: () => void, owner?: Document) => void;
   }
 
   interface CcxpLiteSidebar {

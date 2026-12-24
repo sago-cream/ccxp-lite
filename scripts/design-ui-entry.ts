@@ -14,7 +14,6 @@ import {
   createPasswordVisibilityIcon,
   createLandingExternalLinkIcon,
   createAnnouncementMegaphoneIcon,
-  createInfoMarker,
 } from "@ccxp-lite/ui/icons";
 import * as display from "@ccxp-lite/ui/display";
 import * as popover from "@ccxp-lite/ui/popover";
@@ -40,7 +39,6 @@ namespace.uiIcons = {
   createPasswordVisibilityIcon,
   createLandingExternalLinkIcon,
   createAnnouncementMegaphoneIcon,
-  createInfoMarker,
 };
 namespace.uiDisplay = display;
 namespace.loginFieldView = fields;
@@ -50,7 +48,7 @@ function registerPopover<T extends Node>(mounted: {
   element: T;
   destroy: () => void;
 }): { element: T; destroy: () => void } {
-  namespace.sharedDom?.addCleanupTask(mounted.destroy);
+  namespace.sharedDom?.addCleanupTask(mounted.destroy, mounted.element.ownerDocument ?? undefined);
   return mounted;
 }
 namespace.uiPopover = {

@@ -363,13 +363,12 @@
 
   function collectFavoriteLinks(
     item: CcxpLiteSidebarTreeNode | undefined,
-    favoriteIds: ReadonlySet<string>,
   ): readonly CcxpLiteSidebarLinkItem[] {
     if (!item) {
       return [];
     }
     if (item.kind === "link") {
-      return getMatchingFavoriteIds(item.linkItem, favoriteIds).length > 0 ? [item.linkItem] : [];
+      return isFavoriteLink(item.linkItem) ? [item.linkItem] : [];
     }
     const favoriteLinks: CcxpLiteSidebarLinkItem[] = [];
     const links =
@@ -377,7 +376,7 @@
         ? item.links
         : [...(item.links ?? []), ...item.blocks.flatMap((block) => block.links)];
     for (const linkItem of links) {
-      if (getMatchingFavoriteIds(linkItem, favoriteIds).length > 0) {
+      if (isFavoriteLink(linkItem)) {
         favoriteLinks.push(linkItem);
       }
     }
@@ -386,18 +385,15 @@
 
   function collectFavoriteBlocks(
     item: CcxpLiteSidebarTreeNode | undefined,
-    favoriteIds: ReadonlySet<string>,
   ): readonly CcxpLiteSidebarBlock[] {
     if (!item) {
       return [];
     }
     if (item.kind === "block") {
-      return getMatchingFavoriteBlockIds(item, favoriteIds).length > 0 ? [item] : [];
+      return isFavoriteBlock(item) ? [item] : [];
     }
     if (item.kind === "category") {
-      return item.blocks.filter(
-        (block) => getMatchingFavoriteBlockIds(block, favoriteIds).length > 0,
-      );
+      return item.blocks.filter((block) => isFavoriteBlock(block));
     }
     return [];
   }
@@ -415,18 +411,28 @@
     });
   }
 
+  const categoryCache = new WeakMap<
+    readonly CcxpLiteSidebarCategoryNode[],
+    {
+      ids: ReadonlySet<string>;
+      favorite: CcxpLiteSidebarCategoryNode;
+      strings: Readonly<Record<string, string>>;
+    }
+  >();
   function buildFavoriteCategory(
     categories: readonly CcxpLiteSidebarCategoryNode[],
     strings: Readonly<Record<string, string>>,
   ): CcxpLiteSidebarCategoryNode {
-    const favoriteIds = favoriteState.ids;
+    // Storage updates and toggles replace the ID set, invalidating the cached view.
+    const cached = categoryCache.get(categories);
+    if (cached?.ids === favoriteState.ids && cached.strings === strings) {return cached.favorite;}
     const favoriteLinks = dedupeLinkItems(
-      categories.flatMap((category) => collectFavoriteLinks(category, favoriteIds)),
+      categories.flatMap((category) => collectFavoriteLinks(category)),
     );
     const favoriteBlocks = dedupeBlockItems(
-      categories.flatMap((category) => collectFavoriteBlocks(category, favoriteIds)),
+      categories.flatMap((category) => collectFavoriteBlocks(category)),
     );
-    return {
+    const favorite: CcxpLiteSidebarCategoryNode = {
       id: "category-favorites",
       label:
         strings.sidebarCategoryFavorites === ""
@@ -441,6 +447,8 @@
           : strings.sidebarFavoritesEmpty,
       kind: "category",
     };
+    categoryCache.set(categories, { ids: favoriteState.ids, strings, favorite });
+    return favorite;
   }
 
   function dedupeBlockItems(
@@ -573,11 +581,22 @@
   }
 
   function isFavoriteLink(linkItem: CcxpLiteSidebarLinkItem | undefined) {
-    return getMatchingFavoriteIds(linkItem, favoriteState.ids).length > 0;
+    if (!linkItem) {return false;}
+    if (favoriteState.ids.has(linkItem.id)) {return true;}
+    for (const id of favoriteState.ids) {
+      if (isFavoriteIdMatch(linkItem, id)) {return true;}
+    }
+    return false;
   }
 
   function isFavoriteBlock(blockItem: CcxpLiteSidebarBlock | undefined) {
-    return getMatchingFavoriteBlockIds(blockItem, favoriteState.ids).length > 0;
+    if (!blockItem) {return false;}
+    if (blockItem.favoriteId !== undefined && favoriteState.ids.has(blockItem.favoriteId))
+      {return true;}
+    for (const id of favoriteState.ids) {
+      if (isFavoriteBlockIdMatch(blockItem, id)) {return true;}
+    }
+    return false;
   }
 
   function toggleFavoriteLink(linkItem: CcxpLiteSidebarLinkItem) {
@@ -692,7 +711,22 @@
     return areFavoritePathSegmentsCompatible(parsedFavoriteId.pathSegments, currentPathSegments);
   }
 
-  function parseVersionedFavoriteId(favoriteId: string):
+  const parsedIds = new WeakMap<
+    ReadonlySet<string>,
+    Map<string, ReturnType<typeof decodeFavoriteId>>
+  >();
+  function parseVersionedFavoriteId(favoriteId: string) {
+    const { ids } = favoriteState;
+    let cache = parsedIds.get(ids);
+    if (!cache) {
+      cache = new Map();
+      parsedIds.set(ids, cache);
+    }
+    if (!cache.has(favoriteId)) {cache.set(favoriteId, decodeFavoriteId(favoriteId));}
+    return cache.get(favoriteId);
+  }
+
+  function decodeFavoriteId(favoriteId: string):
     | {
         version: "v2";
         pathSegments: readonly string[];

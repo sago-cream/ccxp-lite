@@ -13,6 +13,10 @@
     createLinkId,
     createLegacyLinkId,
   } = sidebarFavorites;
+  const categoryCache = new WeakMap<
+    Document,
+    { strings: Readonly<Record<string, string>>; categories: CcxpLiteSidebarModel["categories"] }
+  >();
   const sidebarTreeByDocument = new WeakMap<Document, CcxpLiteLegacySidebarFolderNode>();
 
   function isArray<T>(value: unknown): value is T[] {
@@ -35,12 +39,19 @@
     if (!isDocumentComplete(navDocument)) {
       return undefined;
     }
+    const cached = categoryCache.get(navDocument);
+    if (cached?.strings === strings) {
+      const { categories } = cached;
+      return { categories, favorites: buildFavoriteCategory(categories, strings) };
+    }
     const root = sidebarTreeByDocument.get(navDocument) ?? parseSidebarTree(navDocument);
     if (!root) {
       return undefined;
     }
     sidebarTreeByDocument.set(navDocument, root);
-    return buildSidebarModelFromTree(root, navDocument, strings);
+    const model = buildSidebarModelFromTree(root, navDocument, strings);
+    categoryCache.set(navDocument, { strings, categories: model.categories });
+    return model;
   }
 
   function buildSidebarModelFromTree(
@@ -823,21 +834,17 @@
   function pruneCoveredSiblingBlocks(
     blocks: readonly CcxpLiteSidebarBlock[],
   ): readonly CcxpLiteSidebarBlock[] {
+    const coverage = blocks.map((block) => ({
+      keys: new Set(block.links.map((link) => createSidebarLinkKey(link))),
+      labels: new Set(block.links.map((link) => normalizeSidebarLabel(link.label))),
+    }));
     return blocks.filter((block, blockIndex) => {
-      const blockKeys = new Set(block.links.map((linkItem) => createSidebarLinkKey(linkItem)));
-      const blockLabels = new Set(
-        block.links.map((linkItem) => normalizeSidebarLabel(linkItem.label)),
-      );
+      const { keys: blockKeys, labels: blockLabels } = coverage[blockIndex];
       return !blocks.some((candidate, candidateIndex) => {
         if (candidateIndex === blockIndex || candidate.links.length < block.links.length) {
           return false;
         }
-        const candidateKeys = new Set(
-          candidate.links.map((linkItem) => createSidebarLinkKey(linkItem)),
-        );
-        const candidateLabels = new Set(
-          candidate.links.map((linkItem) => normalizeSidebarLabel(linkItem.label)),
-        );
+        const { keys: candidateKeys, labels: candidateLabels } = coverage[candidateIndex];
         const blockCoveredByKeys = isLinkKeySubset(blockKeys, candidateKeys);
         const blockCoveredByLabels = isLinkKeySubset(blockLabels, candidateLabels);
         if (!blockCoveredByKeys && !blockCoveredByLabels) {

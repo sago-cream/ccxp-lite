@@ -48,7 +48,17 @@ describe("sidebar data", () => {
     ).toEqual(expect.arrayContaining([expect.objectContaining({ label: "Later function" })]));
 
     remainingTree.remove();
-    expect(data.buildSidebarModel(navDocument, shared.STRINGS)).toEqual(model);
+    const repeated = requireValue(data.buildSidebarModel(navDocument, shared.STRINGS));
+    expect(repeated.categories).toBe(model.categories);
+    expect(repeated.favorites).toBe(model.favorites);
+    const favorites = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const link = requireValue(
+      model.categories.flatMap((category) => category.blocks.flatMap((block) => block.links))[0],
+    );
+    favorites.toggleFavoriteLink(link);
+    const changed = requireValue(data.buildSidebarModel(navDocument, shared.STRINGS));
+    expect(changed.categories).toBe(model.categories);
+    expect(changed.favorites.links).toContainEqual(link);
   });
 
   test("localizes category summaries with the menu locale", () => {
