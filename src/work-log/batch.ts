@@ -45,19 +45,22 @@
 
   let big5Characters: Set<string> | undefined;
   function supportsBig5(text: string) {
+    if (!/[\u0080-\u{10FFFF}]/u.test(text)) {return true;}
     if (!big5Characters) {
-      big5Characters = new Set(
-        Array.from({ length: 128 }, (_item, index) => String.fromCodePoint(index)),
-      );
-      const decoder = new TextDecoder("big5");
+      // Separate each pair with NUL so multi-code-point mappings stay intact.
+      const pairs = new Uint8Array(126 * 157 * 3);
+      let offset = 0;
       for (let lead = 0x81; lead <= 0xfe; lead++) {
         for (let trail = 0x40; trail <= 0xfe; trail++) {
-          const decoded = decoder.decode(new Uint8Array([lead, trail]));
-          if (!decoded.includes("\uFFFD")) {
-            big5Characters.add(decoded);
-          }
+          if (trail > 0x7e && trail < 0xa1) {continue;}
+          pairs[offset] = lead;
+          pairs[offset + 1] = trail;
+          offset += 3;
         }
       }
+      big5Characters = new Set(new TextDecoder("big5").decode(pairs).split("\0"));
+      big5Characters.delete("\uFFFD");
+      for (let code = 0; code < 128; code++) {big5Characters.add(String.fromCodePoint(code));}
     }
     // eslint-disable-next-line @typescript-eslint/no-misused-spread -- Big5 support is checked per Unicode code point; emoji sequences are rejected.
     return [...text].every((character) => big5Characters?.has(character) === true);
@@ -106,8 +109,8 @@
     return input;
   }
 
-  function value(form: HTMLFormElement, name: string) {
-    const data = new FormData(form).get(name);
+  function value(form: HTMLFormElement | FormData, name: string) {
+    const data = (form instanceof FormData ? form : new FormData(form)).get(name);
     return typeof data === "string" ? data : "";
   }
 
@@ -518,7 +521,7 @@
           dates.add(date.toISOString().slice(0, 10));
         }
       }
-      const form = hostForm();
+      const form = new FormData(hostForm());
       const start = `${value(form, "I_TASK_A_TM_Hour")}:${value(form, "I_TASK_A_TM_Minute")}`;
       const end = `${value(form, "I_TASK_Z_TM_Hour")}:${value(form, "I_TASK_Z_TM_Minute")}`;
       if (

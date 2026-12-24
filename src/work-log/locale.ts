@@ -1033,7 +1033,7 @@
       "\u4EFB\u52D9\u8CC7\u8A0A",
     );
     // Labels are changed in place; controls, values, and host event handlers stay intact.
-    node.data = next;
+    if (node.data !== next) {node.data = next;}
     rendered.set(node, next);
     if (parent instanceof HTMLOptionElement && parent.hasAttribute("label")) {
       parent.label = next;
@@ -1114,7 +1114,28 @@
   });
   document.addEventListener("click", prepareSubmission, true);
   document.addEventListener("submit", prepareSubmission, true);
-  const observer = new MutationObserver(render);
+  const observer = new MutationObserver((records: readonly MutationRecord[]) => {
+    if (document.readyState === "loading") {return;}
+    // Batch progress belongs to the page script. It can change for every entry.
+    const changes = records.filter(({ target }) => {
+      const element = target instanceof Element ? target : target.parentElement;
+      return !element?.closest("#ccxp-lite-batch");
+    });
+    if (changes.length === 0) {return;}
+    // Keep structural changes on the full path for forms and replacement result tables.
+    if (changes.some((record) => record.type === "childList" || !(record.target instanceof Text))) {
+      render();
+      return;
+    }
+    observer.disconnect();
+    try {
+      for (const { target } of changes) {
+        if (target instanceof Text && target.isConnected) {renderTextNode(target);}
+      }
+    } finally {
+      observe();
+    }
+  });
   function observe() {
     observer.observe(document.documentElement, {
       childList: true,
