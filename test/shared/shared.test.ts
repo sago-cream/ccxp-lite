@@ -179,6 +179,10 @@ test("releases child document cleanups on navigation without retaining callbacks
   const cleanup = vi.fn<() => void>();
   shared.addCleanupTask(cleanup, child.document as Document);
   expect(window.CCXP_LITE.cleanupTasks).toHaveLength(before + 1);
+  const cachedHide = new TestEvent("pagehide");
+  Object.defineProperty(cachedHide, "persisted", { value: true });
+  child.dispatchEvent(cachedHide);
+  expect(cleanup).not.toHaveBeenCalled();
   child.dispatchEvent(new TestEvent("pagehide"));
   child.dispatchEvent(new TestEvent("pagehide"));
   expect(cleanup).toHaveBeenCalledTimes(1);

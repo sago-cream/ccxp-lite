@@ -138,14 +138,15 @@
       : { on: "\u958B\u555F", off: "\u95DC\u9589" };
     let lastVisible: boolean | undefined;
     const update = () => {
-      if (lastVisible !== getVisible()) {
-        lastVisible = getVisible();
-        toggle.title = getVisible() ? hideLabel : showLabel;
-        toggle.setAttribute("aria-checked", String(getVisible()));
-        toggleValue.textContent = getVisible() ? stateLabels.on : stateLabels.off;
+      const showTimer = getVisible();
+      if (lastVisible !== showTimer) {
+        lastVisible = showTimer;
+        toggle.title = showTimer ? hideLabel : showLabel;
+        toggle.setAttribute("aria-checked", String(showTimer));
+        toggleValue.textContent = showTimer ? stateLabels.on : stateLabels.off;
       }
       const remaining = readClock(topDocument);
-      timer.hidden = !getVisible() || remaining === undefined;
+      timer.hidden = !showTimer || remaining === undefined;
       if (remaining === undefined) {
         warning.hidden = true;
         return;

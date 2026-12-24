@@ -200,7 +200,11 @@
       return;
     }
     const tasks = namespace.cleanupTasks;
-    const release = () => {
+    const release = (event?: PageTransitionEvent) => {
+      // A page restored from the back-forward cache keeps its mounted controls.
+      if (event?.persisted === true) {
+        return;
+      }
       view.removeEventListener("pagehide", release);
       const index = tasks.indexOf(release);
       if (index !== -1) {
@@ -208,7 +212,7 @@
       }
       task();
     };
-    view.addEventListener("pagehide", release, { once: true });
+    view.addEventListener("pagehide", release);
     tasks.push(release);
   }
 
