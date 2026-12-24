@@ -85,7 +85,9 @@ export async function captureLoginLocales(
       // The landing marker can precede the logo decode and the button color transition.
       await page
         .locator(".ccxp-lite-landing-brand-logo")
-        .evaluate(async (logo: HTMLImageElement) => { await logo.decode(); });
+        .evaluate(async (logo: HTMLImageElement) => {
+          await logo.decode();
+        });
       await page.evaluate(async () => await document.fonts.ready);
       await page.waitForFunction(() => {
         const button = document.querySelector(".ccxp-lite-login-primary-button");
