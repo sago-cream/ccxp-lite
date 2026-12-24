@@ -93,11 +93,18 @@
         "menu/ui/views.js",
         "menu/ui/ordering.js",
         "menu/ui/controller.js",
-        "menu/ui/bootstrap.js"
+        "menu/ui/bootstrap.js",
+        "main/home.js"
       ],
       "exclude_matches": [
         "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/*",
-        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/*"
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/*",
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/",
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/?*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/?*",
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/index.php*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/index.php*"
       ]
     },
     {
@@ -153,7 +160,7 @@
         "https://ccxp.nthu.edu.tw/ccxp/INQUIRE*"
       ],
       "run_at": "document_start",
-      "js": ["main/home.js", "main/bootstrap.js"]
+      "js": ["main/bootstrap.js"]
     },
     {
       "matches": [

@@ -11,7 +11,6 @@ import {
 const loginBootstrapModulePaths = [
   ...loginModulePaths,
   "src/login/pipeline/bootstrap.ts",
-  "src/main/home.ts",
   "src/main/bootstrap.ts",
 ];
 
