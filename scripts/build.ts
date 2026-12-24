@@ -36,7 +36,6 @@ const unpackedDir = path.join(distDir, "unpacked");
 const archiveExtension = target === "firefox" ? "xpi" : "zip";
 const outputZip = path.join(distDir, `ccxpLite-${target}-v${version}.${archiveExtension}`);
 const firefoxSourceZip = path.join(distDir, `ccxpLite-firefox-v${version}-sources.zip`);
-const stagingDir = mkdtempSync(path.join(tmpdir(), "ccxp-lite-build-"));
 const sourceStagingDir = mkdtempSync(path.join(tmpdir(), "ccxp-lite-source-build-"));
 const exportScriptPath = path.join(projectRoot, "scripts", "export_decaptcha_model.py");
 const exportOauthScriptPath = path.join(projectRoot, "scripts", "export_oauth_decaptcha_model.py");
@@ -212,7 +211,6 @@ try {
   }
   mkdirSync(distRoot, { recursive: true });
   mkdirSync(distDir, { recursive: true });
-  mkdirSync(unpackedDir, { recursive: true });
   rmSync(compiledSrcDir, { recursive: true, force: true });
   rmSync(unpackedDir, { recursive: true, force: true });
   rmSync(outputZip, { force: true });
@@ -312,14 +310,13 @@ try {
       .replace('"__CCXP_LITE_GA4_API_SECRET__"', () => JSON.stringify(ga4ApiSecret)),
   );
 
-  copyTree(srcDir, stagingDir, shouldCopySourcePath);
   copyTree(srcDir, unpackedDir, shouldCopySourcePath);
-  for (const directory of [stagingDir, unpackedDir]) {
+  {
     copyFileSync(
       path.join(projectRoot, "packages/ui/LUCIDE-LICENSE"),
-      path.join(directory, "LUCIDE-LICENSE"),
+      path.join(unpackedDir, "LUCIDE-LICENSE"),
     );
-    const uiDirectory = path.join(directory, "shared/ui");
+    const uiDirectory = path.join(unpackedDir, "shared/ui");
     mkdirSync(uiDirectory, { recursive: true });
     copyFileSync(
       path.join(projectRoot, ".build/design/ui.js"),
@@ -327,7 +324,7 @@ try {
     );
     copyFileSync(
       path.join(projectRoot, ".build/design/tokens.js"),
-      path.join(directory, "shared/design-tokens.js"),
+      path.join(unpackedDir, "shared/design-tokens.js"),
     );
     copyFileSync(
       path.join(projectRoot, "packages/ui/styles/page-header.css"),
@@ -344,20 +341,14 @@ try {
   }
   copyTree(
     compiledSrcDir,
-    stagingDir,
-    (sourcePath, isDirectory) => isDirectory || sourcePath.endsWith(".js"),
-  );
-  copyTree(
-    compiledSrcDir,
     unpackedDir,
     (sourcePath, isDirectory) => isDirectory || sourcePath.endsWith(".js"),
   );
 
-  writeManifest(path.join(stagingDir, "manifest.json"));
   writeManifest(path.join(unpackedDir, "manifest.json"));
 
   const zipResult = spawnSync("zip", ["-q", "-r", outputZip, "."], {
-    cwd: stagingDir,
+    cwd: unpackedDir,
     stdio: "inherit",
   });
 
@@ -383,6 +374,5 @@ try {
     }Unpacked extension: ${unpackedDir}\nTarget: ${target}\nVersion: ${version}\n`,
   );
 } finally {
-  rmSync(stagingDir, { recursive: true, force: true });
   rmSync(sourceStagingDir, { recursive: true, force: true });
 }

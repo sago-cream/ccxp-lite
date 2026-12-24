@@ -300,49 +300,19 @@ declare global {
     ) => CcxpLiteAnalyticsMessage | undefined;
   }
 
-  interface CcxpLiteShared extends CcxpLiteSharedAnalytics {
-    TOKENS: Record<string, string>;
+  interface CcxpLiteShared
+    extends
+      CcxpLiteSharedAnalytics,
+      CcxpLiteSharedBrand,
+      CcxpLiteSharedLocale,
+      CcxpLiteSharedTheme,
+      Omit<CcxpLiteSharedDom, "invalidateContext">,
+      Pick<
+        CcxpLiteSharedConstants,
+        "TOKENS" | "LOCALIZED_STRINGS" | "SIDEBAR_CATEGORIES" | "ASSETS"
+      > {
     STRINGS: Record<string, string>;
-    LOCALIZED_STRINGS: Record<string, Record<string, string>>;
-    SIDEBAR_CATEGORIES: ReadonlyArray<{
-      id: string;
-      labelKey: string;
-      fallbackLabel?: string;
-      icon: string;
-      summaryLabels?: readonly string[];
-      summaryLabelsEnglish?: readonly string[];
-      itemLabels: readonly string[];
-    }>;
-    ASSETS: Record<string, string>;
-    ensureThemeDocument: (targetDocument: Document, scope: string) => boolean;
-    getLocalizedStrings: (locale: string) => Readonly<Record<string, string>>;
-    rememberLocale: (locale: string | undefined, targetDocument: Document | undefined) => string;
-    normalizeLocale: (locale: string) => string;
-    resolveLocaleFromDocument: (targetDocument: Document) => string;
-    createSupportLinks: (targetDocument: Document) => readonly HTMLAnchorElement[];
-    createBrandImage: (
-      targetDocument: Document,
-      className: string,
-      assetPath?: string,
-    ) => HTMLImageElement;
-    createBrandCopy: (
-      targetDocument: Document,
-      containerClassName: string,
-      titleClassName: string,
-      title: string,
-    ) => HTMLDivElement;
-    ensureDocumentHead: (targetDocument: Document) => HTMLHeadElement | undefined;
-    ensureDocumentBody: (targetDocument: Document) => HTMLBodyElement | undefined;
-    moveChildNodes: (sourceNode: ParentNode & Node, targetNode: ParentNode & Node) => void;
-    removeNode: (node: ChildNode | undefined) => void;
-    isDocumentComplete: (targetDocument: Document) => boolean;
-    cleanLegacyAttributes: (node: Node | undefined) => void;
-    isContextValid: () => boolean;
-    ensureContextValid: () => boolean;
     invalidateContext: () => void;
-    getRuntimeSafely: () => CcxpLiteRuntime | undefined;
-    getLocalStorageAreaSafely: CcxpLiteSharedDom["getLocalStorageAreaSafely"];
-    addCleanupTask: (task: () => void, owner?: Document) => void;
   }
 
   interface CcxpLiteSidebar {

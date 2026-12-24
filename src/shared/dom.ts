@@ -203,7 +203,9 @@
     const release = () => {
       view.removeEventListener("pagehide", release);
       const index = tasks.indexOf(release);
-      if (index !== -1) {tasks.splice(index, 1);}
+      if (index !== -1) {
+        tasks.splice(index, 1);
+      }
       task();
     };
     view.addEventListener("pagehide", release, { once: true });
@@ -250,37 +252,18 @@
     return;
   }
   const { TOKENS, LOCALIZED_STRINGS, SIDEBAR_CATEGORIES, ASSETS } = sharedConstants;
-  const { ensureThemeDocument } = sharedTheme;
-  const { getLocalizedStrings, normalizeLocale, rememberLocale, resolveLocaleFromDocument } =
-    sharedLocale;
-  const { createSupportLinks, createBrandImage, createBrandCopy } = sharedBrand;
   namespace.shared = {
     TOKENS,
     STRINGS: LOCALIZED_STRINGS.zh,
     LOCALIZED_STRINGS,
     SIDEBAR_CATEGORIES,
     ASSETS,
-    ensureThemeDocument,
-    getLocalizedStrings,
-    normalizeLocale,
-    rememberLocale,
-    resolveLocaleFromDocument,
-    createSupportLinks,
-    createBrandImage,
-    createBrandCopy,
-    moveChildNodes,
-    removeNode,
-    ensureDocumentHead,
-    ensureDocumentBody,
-    isDocumentComplete,
-    cleanLegacyAttributes,
-    isContextValid,
-    ensureContextValid,
+    ...sharedTheme,
+    ...sharedLocale,
+    ...sharedBrand,
+    ...namespace.sharedDom,
     invalidateContext: () => {
       invalidateContext();
     },
-    getRuntimeSafely,
-    getLocalStorageAreaSafely,
-    addCleanupTask,
   };
 })(globalThis);

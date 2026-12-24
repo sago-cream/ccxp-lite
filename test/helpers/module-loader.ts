@@ -104,54 +104,40 @@ export function requireElement<T extends Element>(
   return value;
 }
 
-export const sharedModulePaths = [
-  ".build/design/tokens.js",
-  "src/shared/constants.ts",
-  "src/shared/locale.ts",
-  "src/shared/theme.ts",
-  ".build/design/ui.js",
-  "src/shared/brand.ts",
-  "src/shared/dom.ts",
-  "src/shared/ui/legacy-style.ts",
-  "src/shared/analytics.ts",
-  "src/shared/ui/loading.ts",
-  "src/shared/ui/language.ts",
-];
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(repoRoot, "src/manifest.base.json"), "utf8"),
+) as {
+  content_scripts: ReadonlyArray<{ matches: readonly string[]; js?: readonly string[] }>;
+};
+const inquireModules = manifest.content_scripts
+  .filter((entry) => entry.matches.some((pattern) => pattern.endsWith("/INQUIRE*")))
+  .flatMap((entry) => entry.js ?? [])
+  .map((file) => {
+    if (file === "shared/design-tokens.js") {
+      return ".build/design/tokens.js";
+    }
+    if (file === "shared/ui/library.js") {
+      return ".build/design/ui.js";
+    }
+    return `src/${file.replace(/\.js$/u, ".ts")}`;
+  });
 
+export const sharedModulePaths = inquireModules.filter(
+  (file) =>
+    !file.startsWith("src/") || (file.startsWith("src/shared/") && !file.endsWith("/decaptcha.ts")),
+);
 export const menuModulePaths = [
   ...sharedModulePaths,
-  "src/menu/model/state.ts",
-  "src/menu/model/favorites.ts",
-  "src/menu/model/data.ts",
-  "src/menu/runtime.ts",
-  "src/menu/ui/dialog-controller.ts",
-  "src/menu/ui/session-timer.ts",
-  "src/menu/ui/overlays.ts",
-  "src/menu/ui/favorites.ts",
-  "src/menu/ui/navigation-adapter.ts",
-  "src/menu/ui/navigation.ts",
-  "src/menu/ui/destination.ts",
-  "src/menu/ui/views.ts",
-  "src/menu/ui/ordering.ts",
-  "src/menu/ui/controller.ts",
+  ...inquireModules.filter(
+    (file) => file.startsWith("src/menu/") && !file.endsWith("/bootstrap.ts"),
+  ),
 ];
-
 export const loginModulePaths = [
   ...sharedModulePaths,
-  "src/login/locale.ts",
-  "src/login/ui/links.ts",
-  "src/login/ui/notice-view.ts",
-  "src/login/ui/notices.ts",
-  "src/login/ui/support.ts",
-  "src/login/ui/tabs.ts",
-  "src/login/auth/validation.ts",
-  "src/login/ui/form-adapter.ts",
-  "src/login/ui/fields.ts",
-  "src/login/ui/password.ts",
-  "src/login/ui/actions.ts",
-  "src/login/ui/login.ts",
-  "src/login/auth/captcha.ts",
-  "src/login/pipeline/identify.ts",
-  "src/login/pipeline/rewrite.ts",
-  "src/login/pipeline/style.ts",
+  ...inquireModules.filter(
+    (file) =>
+      file.startsWith("src/login/") &&
+      !file.includes("/decaptcha") &&
+      !file.endsWith("/bootstrap.ts"),
+  ),
 ];

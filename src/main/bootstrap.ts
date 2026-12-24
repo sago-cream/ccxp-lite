@@ -8,13 +8,14 @@
   const { shared } = namespace;
   const { sidebar } = namespace;
   const { login } = namespace;
-  if (!shared || !login) {
+  const identification = login ?? namespace.loginLocale;
+  if (!shared || !identification) {
     return;
   }
   const sharedLib = shared;
-  const loginLib = login;
+
   const { TOKENS, ensureDocumentBody, isDocumentComplete, trackPageView } = sharedLib;
-  const { isSupportedInquirePath, isLoginPage, simplifyLoginPage } = loginLib;
+  const { isSupportedInquirePath, isLoginPage } = identification;
   const RETRY_LIMIT = 40;
   const RETRY_DELAY_MS = 250;
   const LAYERED_FRAMESET_COLUMNS = "*,0";
@@ -45,9 +46,9 @@
   });
   function attachAndApply() {
     const loginSurface = isLoginPage(document);
-    if (loginSurface) {
-      loginLib.preloadCaptcha(document);
-      simplifyLoginPage(document, {
+    if (loginSurface && login) {
+      login.preloadCaptcha(document);
+      login.simplifyLoginPage(document, {
         retry,
         onReady: markStandaloneReady,
       });
@@ -200,21 +201,28 @@
     // Legacy pages can replace the document root without navigating the frame.
     const observer = new MutationObserver(() => {
       const doc = frame.contentDocument;
-      if (!doc?.documentElement || doc.readyState === "loading") {return;}
+      if (!doc?.documentElement || doc.readyState === "loading") {
+        return;
+      }
       observeDocument();
-      if (doc.documentElement.dataset.ccxpLiteScope !== scope && sharedLib.ensureContextValid())
-        {callback();}
+      if (doc.documentElement.dataset.ccxpLiteScope !== scope && sharedLib.ensureContextValid()) {
+        callback();
+      }
     });
     function observeDocument() {
       observer.disconnect();
       const doc = frame.contentDocument;
-      if (!doc?.documentElement) {return;}
+      if (!doc?.documentElement) {
+        return;
+      }
       observer.observe(doc, { childList: true });
       observer.observe(doc.documentElement, { attributeFilter: ["data-ccxp-lite-scope"] });
     }
     const loaded = () => {
       observeDocument();
-      if (sharedLib.ensureContextValid()) {callback();}
+      if (sharedLib.ensureContextValid()) {
+        callback();
+      }
     };
     frame.addEventListener("load", loaded);
     observeDocument();
