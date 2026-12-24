@@ -606,6 +606,32 @@ declare global {
   }
 
   interface CcxpLiteNamespace {
+    simplifyServiceNotices?: (
+      doc: Document,
+      getNavFrame: () => HTMLIFrameElement | undefined,
+      readSidebarVariant: () => string,
+    ) => void;
+    workLogLabels?: {
+      translations: Readonly<Record<string, string>>;
+      splitLabel: (text: string) => [string, string] | undefined;
+    };
+    createFavoriteStorage?: (normalize: (value: unknown) => string) => Pick<
+      CcxpLiteSidebarFavorites,
+      | "FAVORITES_STORAGE_SCOPE_PATH"
+      | "FAVORITES_STORAGE_KEY"
+      | "areFavoritesLoaded"
+      | "initializeFavorites"
+    > & {
+      favoriteState: { readonly ids: ReadonlySet<string> };
+      writeFavoriteIds: (ids: ReadonlySet<string>) => void;
+    };
+    legacyTree?: {
+      parseSidebarTree: (doc: Document) => CcxpLiteLegacySidebarFolderNode | undefined;
+      isLinkKeySubset: (keys: ReadonlySet<string>, reference: ReadonlySet<string>) => boolean;
+      normalizeSidebarLabel: (label: string | undefined) => string;
+      parseLegacyLink: (link: string) => { href: string; target: string };
+      toPlainText: (html: unknown, doc: Document) => string;
+    };
     shared?: CcxpLiteShared;
     designTokens?: {
       tokens: Readonly<Record<string, string>>;

@@ -1,3 +1,4 @@
+import { TestEvent } from "../helpers/dom-event.js";
 import { describe, expect, test, vi } from "vitest";
 import { tokens } from "@ccxp-lite/tokens";
 import {
@@ -167,4 +168,19 @@ describe("shared analytics", () => {
     expect(secondResult).toBeUndefined();
     expect(sendMessage).toHaveBeenCalledTimes(1);
   });
+});
+
+test("releases child document cleanups on navigation without retaining callbacks", () => {
+  const { window } = createTestWindow();
+  const child = createTestWindow().window;
+  loadModules(window, sharedModulePaths);
+  const shared = requireValue(window.CCXP_LITE.sharedDom);
+  const before = window.CCXP_LITE.cleanupTasks?.length ?? 0;
+  const cleanup = vi.fn<() => void>();
+  shared.addCleanupTask(cleanup, child.document as Document);
+  expect(window.CCXP_LITE.cleanupTasks).toHaveLength(before + 1);
+  child.dispatchEvent(new TestEvent("pagehide"));
+  child.dispatchEvent(new TestEvent("pagehide"));
+  expect(cleanup).toHaveBeenCalledTimes(1);
+  expect(window.CCXP_LITE.cleanupTasks).toHaveLength(before);
 });

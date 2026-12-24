@@ -78,7 +78,9 @@
       ],
       "run_at": "document_start",
       "js": [
+        "menu/model/favorite-storage.js",
         "menu/model/favorites.js",
+        "menu/model/legacy-tree.js",
         "menu/model/data.js",
         "menu/runtime.js",
         "menu/ui/dialog-controller.js",
@@ -151,7 +153,7 @@
         "https://ccxp.nthu.edu.tw/ccxp/INQUIRE*"
       ],
       "run_at": "document_start",
-      "js": ["main/bootstrap.js"]
+      "js": ["main/home.js", "main/bootstrap.js"]
     },
     {
       "matches": [
@@ -159,7 +161,12 @@
         "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/1/14D/*"
       ],
       "run_at": "document_start",
-      "js": ["shared/ui/library.js", "work-log/locale.js", "work-log/content.js"],
+      "js": [
+        "shared/ui/library.js",
+        "work-log/labels.js",
+        "work-log/locale.js",
+        "work-log/content.js"
+      ],
       "all_frames": true,
       "css": ["work-log/content.css"]
     },

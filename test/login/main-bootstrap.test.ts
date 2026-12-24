@@ -11,6 +11,7 @@ import {
 const loginBootstrapModulePaths = [
   ...loginModulePaths,
   "src/login/pipeline/bootstrap.ts",
+  "src/main/home.ts",
   "src/main/bootstrap.ts",
 ];
 
@@ -51,6 +52,7 @@ describe("main bootstrap login path", () => {
 
     loadModules(window, loginBootstrapModulePaths);
 
+    expect(window.requestAnimationFrame).not.toHaveBeenCalled();
     expect(document.querySelector("body")).toBeNull();
     expect(window.getComputedStyle(navFrame).visibility).toBe("hidden");
     expect(window.getComputedStyle(mainFrame).visibility).toBe("hidden");

@@ -141,3 +141,5 @@ export const loginModulePaths = [
       !file.endsWith("/bootstrap.ts"),
   ),
 ];
+
+export const workLogLocaleModulePaths = ["src/work-log/labels.ts", "src/work-log/locale.ts"];
