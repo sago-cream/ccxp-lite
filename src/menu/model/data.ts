@@ -998,16 +998,6 @@
     "\u7C3D\u5230\u9000": "Check In/Out",
   } as const satisfies Readonly<Record<string, string>>;
 
-  function filterFavoriteLinks(
-    linkItems: readonly CcxpLiteSidebarLinkItem[],
-    query: string,
-  ): readonly CcxpLiteSidebarLinkItem[] {
-    if (query === "") {
-      return linkItems;
-    }
-    return linkItems.filter((linkItem) => isSearchMatch(linkItem.label, query));
-  }
-
   function filterCategories(
     categories: readonly CcxpLiteSidebarCategoryNode[],
     query: string,
@@ -1067,25 +1057,6 @@
 
   function normalizeSearchText(text: string | undefined) {
     return (text ?? "").toLowerCase().replaceAll(/\s+/g, " ").trim();
-  }
-
-  function countLinksInTree(item: CcxpLiteSidebarTreeNode | undefined): number {
-    if (!item) {
-      return 0;
-    }
-    if (item.kind === "link") {
-      return 1;
-    }
-    if (item.kind === "block") {
-      return item.links.length;
-    }
-    return (
-      (item.links ?? []).length +
-      item.blocks.reduce(
-        (total: number, block: CcxpLiteSidebarBlock) => total + block.links.length,
-        0,
-      )
-    );
   }
 
   function parseSidebarTree(navDocument: Document): CcxpLiteLegacySidebarFolderNode | undefined {
@@ -1374,9 +1345,7 @@
   }
   namespace.sidebarData = {
     buildSidebarModel,
-    filterFavoriteLinks,
     filterCategories,
     filterCategoryTree,
-    countLinksInTree,
   };
 })(globalThis);

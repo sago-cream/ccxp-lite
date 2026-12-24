@@ -113,19 +113,8 @@ describe("sidebar data", () => {
       ],
     };
 
-    expect(
-      sidebarData.filterFavoriteLinks(
-        [
-          { id: "grades", label: "Semester Grades" },
-          { id: "calendar", label: "Calendar" },
-        ],
-        "  semester   grades ",
-      ),
-    ).toHaveLength(1);
-
     expect(sidebarData.filterCategories([category], "semester")[0]?.id).toBe("category-courses");
     expect(sidebarData.filterCategoryTree(category, "missing")).toBeUndefined();
-    expect(sidebarData.countLinksInTree(category)).toBe(1);
   });
 
   test("keeps unmatched links visible in a fallback category", () => {

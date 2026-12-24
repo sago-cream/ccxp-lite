@@ -39,13 +39,6 @@
   min-height: var(--ccxp-lite-size-landing-header-height);
 }
 
-.ccxp-lite-sidebar-shell[data-ccxp-lite-sidebar-variant="classic"]
-  .ccxp-lite-sidebar-brand-partner-mark,
-.ccxp-lite-sidebar-shell[data-ccxp-lite-sidebar-variant="classic"]
-  .ccxp-lite-sidebar-brand-partner-link {
-  flex: 0 0 auto;
-}
-
 .ccxp-lite-sidebar-shell[data-ccxp-lite-sidebar-variant="classic"] .ccxp-lite-sidebar-brand-title {
   gap: var(--ccxp-lite-sidebar-row-gap);
   font-weight: var(--ccxp-lite-font-weight-regular);

@@ -64,10 +64,6 @@
         markStandaloneReady();
         return;
       }
-      if (!sidebar) {
-        retry();
-        return;
-      }
       retry();
       return;
     }

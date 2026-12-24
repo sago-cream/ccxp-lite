@@ -1,87 +1,9 @@
 @import url("../../shared/ui/popover.css");
 
-.ccxp-lite-landing-tabs {
-  width: 100%;
-  max-width: 100%;
-  margin-inline: auto;
-}
-
-.ccxp-lite-account-guide {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ccxp-lite-spacing-md);
-  flex: 0 1 420px;
-  width: min(100%, 420px);
-  min-height: 0;
-  height: 100%;
-  padding: var(--ccxp-lite-spacing-lg);
-  border: 1px solid var(--ccxp-lite-border);
-  border-radius: var(--ccxp-lite-radius-md);
-  background: var(--ccxp-lite-sidebar-surface);
-  box-sizing: border-box;
-}
-
-.ccxp-lite-account-guide-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--ccxp-lite-spacing-md);
-}
-
-.ccxp-lite-account-guide-title-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ccxp-lite-spacing-sm);
-  min-width: 0;
-}
-
 .ccxp-lite-account-guide-title {
   margin: 0;
   color: var(--ccxp-lite-type-body-strong-color);
   font: var(--ccxp-lite-type-body-strong);
-}
-
-.ccxp-lite-account-guide-info-list,
-.ccxp-lite-account-guide-account-list {
-  margin: 0;
-  padding-left: calc(var(--ccxp-lite-spacing-inset-sm) + var(--ccxp-lite-spacing-2xs));
-  color: var(--ccxp-lite-type-body-color);
-}
-
-.ccxp-lite-account-guide-info-list {
-  font: var(--ccxp-lite-type-body);
-}
-
-.ccxp-lite-account-guide-account-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ccxp-lite-spacing-sm);
-  font: var(--ccxp-lite-type-body);
-}
-
-.ccxp-lite-account-guide-info-list li + li {
-  margin-top: var(--ccxp-lite-spacing-xs);
-}
-
-.ccxp-lite-account-guide-account-item {
-  margin: 0;
-}
-
-.ccxp-lite-account-guide-account-line {
-  display: inline-flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--ccxp-lite-spacing-2xs);
-  min-width: 0;
-}
-
-.ccxp-lite-account-guide-account-label {
-  color: var(--ccxp-lite-type-body-color);
-  font: var(--ccxp-lite-type-body);
-}
-
-.ccxp-lite-account-guide-account-value {
-  min-width: 0;
 }
 
 .ccxp-lite-account-format-popup {
@@ -103,55 +25,4 @@
 .ccxp-lite-account-format-value {
   font: inherit;
   font-weight: var(--ccxp-lite-font-weight-regular);
-}
-
-.ccxp-lite-landing-service-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ccxp-lite-spacing-xs);
-  white-space: nowrap;
-}
-
-.ccxp-lite-landing-support-links {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--ccxp-lite-spacing-inline-sm);
-  width: min(100%, var(--ccxp-lite-size-form-control-width));
-  max-width: 100%;
-  margin-left: 0;
-  margin-top: auto;
-  flex: 0 0 auto;
-  justify-content: flex-start;
-  align-self: flex-start;
-}
-
-html[data-ccxp-lite-scope="landing"]
-  .ccxp-lite-landing-support-links
-  > .ccxp-lite-landing-service-link {
-  width: 100%;
-}
-
-@media (max-width: 960px) {
-  .ccxp-lite-account-guide {
-    width: 100%;
-  }
-}
-
-@media (max-width: 720px) {
-  .ccxp-lite-account-guide {
-    width: 100%;
-    padding: var(--ccxp-lite-spacing-md);
-  }
-
-  .ccxp-lite-account-guide-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .ccxp-lite-landing-support-links {
-    margin-left: 0;
-    flex-wrap: wrap;
-  }
 }

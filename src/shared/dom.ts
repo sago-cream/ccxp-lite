@@ -241,13 +241,7 @@
   const { ensureThemeDocument } = sharedTheme;
   const { getLocalizedStrings, normalizeLocale, rememberLocale, resolveLocaleFromDocument } =
     sharedLocale;
-  const {
-    createSupportLinks,
-    createBrandImage,
-    createBrandCopy,
-    createBrandPartnerIcon,
-    createBrandPartnerLink,
-  } = sharedBrand;
+  const { createSupportLinks, createBrandImage, createBrandCopy } = sharedBrand;
   namespace.shared = {
     TOKENS,
     STRINGS: LOCALIZED_STRINGS.zh,
@@ -262,8 +256,6 @@
     createSupportLinks,
     createBrandImage,
     createBrandCopy,
-    createBrandPartnerIcon,
-    createBrandPartnerLink,
     moveChildNodes,
     removeNode,
     ensureDocumentHead,

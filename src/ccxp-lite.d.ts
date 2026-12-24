@@ -238,17 +238,6 @@ declare global {
       titleClassName: string,
       title: string,
     ) => HTMLDivElement;
-    createBrandPartnerIcon: (targetDocument: Document) => SVGElement;
-    createBrandPartnerLink: (
-      targetDocument: Document,
-      options?: {
-        linkClassName?: string;
-        iconWrapClassName?: string;
-        copyClassName?: string;
-        labelClassName?: string;
-        label?: string;
-      },
-    ) => { link: HTMLButtonElement };
   }
 
   interface CcxpLiteRuntime {
@@ -342,17 +331,6 @@ declare global {
       titleClassName: string,
       title: string,
     ) => HTMLDivElement;
-    createBrandPartnerIcon: (targetDocument: Document) => SVGElement;
-    createBrandPartnerLink: (
-      targetDocument: Document,
-      options?: {
-        linkClassName?: string;
-        iconWrapClassName?: string;
-        copyClassName?: string;
-        labelClassName?: string;
-        label?: string;
-      },
-    ) => { link: HTMLButtonElement };
     ensureDocumentHead: (targetDocument: Document) => HTMLHeadElement | undefined;
     ensureDocumentBody: (targetDocument: Document) => HTMLBodyElement | undefined;
     moveChildNodes: (sourceNode: ParentNode & Node, targetNode: ParentNode & Node) => void;
@@ -432,11 +410,6 @@ declare global {
       targetDocument: Document,
       strings?: Readonly<Record<string, string>>,
     ) => HTMLElement;
-    createAccountGuide: (
-      targetDocument: Document,
-      strings?: Readonly<Record<string, string>>,
-      supportLinks?: HTMLElement,
-    ) => HTMLElement;
     createSection: (targetDocument: Document, className: string) => HTMLElement;
   }
 
@@ -457,12 +430,6 @@ declare global {
       utilityLinksTable: Element | undefined,
       excludedAnchor: HTMLAnchorElement | undefined,
       serviceLinkNode: Element | undefined,
-      strings?: Readonly<Record<string, string>>,
-    ) => HTMLElement | undefined;
-    buildSupportLinks: (
-      targetDocument: Document,
-      serviceLinkNode: Element | undefined,
-      cannotLoginAnchor: HTMLAnchorElement | undefined,
       strings?: Readonly<Record<string, string>>,
     ) => HTMLElement | undefined;
     buildLoginHelperLink: (
@@ -599,10 +566,6 @@ declare global {
       navDocument: Document,
       strings: Readonly<Record<string, string>>,
     ) => CcxpLiteSidebarModel | undefined;
-    filterFavoriteLinks: (
-      links: readonly CcxpLiteSidebarLinkItem[],
-      query: string,
-    ) => readonly CcxpLiteSidebarLinkItem[];
     filterCategories: (
       categories: readonly CcxpLiteSidebarCategoryNode[],
       query: string,
@@ -611,7 +574,6 @@ declare global {
       category: CcxpLiteSidebarCategoryNode | undefined,
       query: string,
     ) => CcxpLiteSidebarCategoryNode | undefined;
-    countLinksInTree: (item: CcxpLiteSidebarTreeNode | undefined) => number;
   }
 
   interface CcxpLiteSidebarUi {
@@ -635,7 +597,6 @@ declare global {
       state: CcxpLiteSidebarState,
       strings: Readonly<Record<string, string>>,
       onSwitch: () => void,
-      footer?: HTMLElement,
     ) => void;
   }
 
@@ -714,11 +675,6 @@ declare global {
     sidebarData?: CcxpLiteSidebarData;
     sidebarUi?: CcxpLiteSidebarUi;
     sidebarRuntime?: CcxpLiteSidebarRuntime;
-    menuData?: Record<string, unknown>;
-    menuFavorites?: Record<string, unknown>;
-    menuRuntime?: Record<string, unknown>;
-    menuState?: Record<string, unknown>;
-    menuUi?: Record<string, unknown>;
     decaptchaShared?: CcxpLiteDecaptchaShared;
     decaptcha?: CcxpLiteCaptchaPredictor;
     decaptchaModel?: CcxpLiteDecaptchaModel;

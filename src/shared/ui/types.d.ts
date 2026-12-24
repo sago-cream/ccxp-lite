@@ -166,12 +166,6 @@ declare global {
       ensureLoadingSprite: (targetDocument: Document) => void;
       releaseLoadingSprite: (targetDocument: Document) => void;
     };
-    uiSwitch?: {
-      createStatusSwitch: (
-        targetDocument: Document,
-        options: { mode: string; actionLabel: string; label: string; status: string; icon: Node },
-      ) => HTMLButtonElement;
-    };
     uiLanguage?: {
       findLanguageLinks: (targetDocument: Document) => HTMLElement | undefined;
       createLanguageSelector: (
@@ -185,7 +179,6 @@ declare global {
       createBreadcrumbChevronIcon: (targetDocument: Document) => SVGElement;
       createExternalLinkIcon: (targetDocument: Document) => SVGElement;
       createFavoriteStarIcon: (targetDocument: Document, isFavorite: boolean) => SVGElement;
-      createLabIcon: (targetDocument: Document) => SVGElement;
       createBackIcon: (targetDocument: Document) => SVGSVGElement;
       createForwardIcon: (targetDocument: Document) => SVGSVGElement;
       createCategoryIcon: (targetDocument: Document, iconName: string) => SVGElement;
@@ -380,12 +373,6 @@ declare global {
         sourceAnchor: HTMLAnchorElement | undefined,
         strings?: Readonly<Record<string, string>>,
       ) => HTMLAnchorElement | undefined;
-      buildSupportLinks: (
-        targetDocument: Document,
-        serviceLinkNode: Element | undefined,
-        cannotLoginAnchor: HTMLAnchorElement | undefined,
-        strings?: Readonly<Record<string, string>>,
-      ) => HTMLDivElement | undefined;
       buildHeaderUtilityLinks: (
         targetDocument: Document,
         utilityLinksTable: Element | undefined,
