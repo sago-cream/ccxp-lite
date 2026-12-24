@@ -37,7 +37,9 @@
       }
       const currentToSubmit = runtimeScope.toSubmit;
       if (typeof currentToSubmit !== "function") {
-        globalScope.setTimeout(installAttempt, 150, undefined);
+        if (globalScope.document.readyState !== "complete") {
+          globalScope.addEventListener("load", installAttempt, { once: true });
+        }
         return;
       }
       if (currentToSubmit.__ccxpLiteWrapped === true) {
@@ -50,13 +52,13 @@
         actionName?: string,
         actionValue?: string,
       ) {
-        if (actionName === "que") {
+        if (form.id === "queForm" && actionName === "que") {
           return submitSearch(originalToSubmit, form, actionValue);
         }
-        if (actionName === "del") {
+        if (form.id === "listForm" && actionName === "del") {
           return submitDelete(originalToSubmit, form, actionValue);
         }
-        if (!shouldInterceptSubmission(form, actionName ?? "")) {
+        if (form.id !== "insForm" || !INTERCEPTED_ACTIONS.has(actionName ?? "")) {
           return originalToSubmit.call(this, form, actionName, actionValue);
         }
         return submitThroughTransport(originalToSubmit, form, actionName ?? "", actionValue);
@@ -109,10 +111,6 @@
       action.remove();
     }
     return false;
-  }
-
-  function shouldInterceptSubmission(_form: HTMLFormElement, actionName: string) {
-    return INTERCEPTED_ACTIONS.has(actionName);
   }
 
   function submitThroughTransport(

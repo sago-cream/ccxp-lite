@@ -268,3 +268,26 @@ test("delete cancellation cleans up the action and allows retry", () => {
   expect(form.querySelectorAll('[name="S_SUBMIT"]')).toHaveLength(1);
   window.close();
 });
+
+test.each(["que", "del", "ins", "getLabInsList"])(
+  "leaves %s on an unrelated form to the host",
+  (action) => {
+    const { window } = createTestWindow(
+      '<form id="newForm" target="results"></form>',
+      "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/1/14D/PE14D1.php",
+    );
+    const doc = window.document as Document;
+    const form = requireElement(doc.querySelector("form"));
+    const scope = window as unknown as { toSubmit: CcxpLiteWrappedSubmit };
+    const original = vi.fn(() => {
+      expect(form.elements).toHaveLength(0);
+      expect(form.target).toBe("results");
+      return true;
+    });
+    scope.toSubmit = original;
+    loadModules(window, ["src/work-log/page.ts"]);
+    expect(scope.toSubmit(form, action, "value")).toBe(true);
+    expect(original).toHaveBeenCalledExactlyOnceWith(form, action, "value");
+    expect(doc.querySelector("iframe")).toBeNull();
+  },
+);
