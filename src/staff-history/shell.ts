@@ -1,4 +1,7 @@
 (function enhanceStaffHistoryShell() {
+  if (globalThis.CCXP_LITE?.isLegacyPePage?.(document) === false) {
+    return;
+  }
   const title = document.querySelector<HTMLElement>("h4.header");
   const headers = ["A_HEAD", "B_HEAD"].map((id) => document.querySelector<HTMLElement>(`#${id}`));
   if (
@@ -27,7 +30,7 @@
     ["\u751F\u6548\u5DE5\u4F5C\u9805\u76EE", "Effective work items"],
     ["\u7533\u8ACB\u55AE\u6B77\u53F2", "Application history"],
   ];
-  document.documentElement.classList.add("ccxp-staff-shell");
+  document.documentElement.classList.add("ccxp-lite-staff-shell");
   title.parentElement?.classList.add("ccxp-staff-page");
   const heading = document.createElement("span");
   title.replaceChildren(heading, ...title.querySelectorAll("input"));

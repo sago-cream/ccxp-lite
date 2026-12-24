@@ -606,6 +606,8 @@ declare global {
   }
 
   interface CcxpLiteNamespace {
+    isNativeSurface?: (doc: Document) => boolean;
+    isLegacyPePage?: (doc: Document) => boolean | undefined;
     simplifyServiceNotices?: (
       doc: Document,
       getNavFrame: () => HTMLIFrameElement | undefined,

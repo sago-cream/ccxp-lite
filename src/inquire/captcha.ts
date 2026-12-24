@@ -7,7 +7,10 @@
     return;
   }
   const targetDocument = globalScope.document;
-  if (!isInquireCaptchaPage(targetDocument, loginLocale)) {
+  if (
+    namespace.isLegacyPePage?.(targetDocument) === false ||
+    !isInquireCaptchaPage(targetDocument, loginLocale)
+  ) {
     return;
   }
   shared?.trackPageView?.(targetDocument, {

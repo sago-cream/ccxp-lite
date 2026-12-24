@@ -97,30 +97,19 @@
     cleanLegacyAttributes(rootNode);
   }
 
-  // The portal owns mode switching even when it renders its legacy layout.
-  const nativeSelector = [
-    'script[src*="/sa/portal/portal.js"]',
-    'script[src*="/sa/portal/module.js"]',
-    "html[data-ccxp-site-mode]",
-    "#ccxp-site-controls",
-    ".ccxp-site-toolbar [data-ccxp-site-menu]",
-    "main.ccxp-login-main",
-    ".ccxp-native-login-rail",
-    "[data-ccxp-ui-mode]",
-    "template[data-ccxp-home]",
-    "[data-ccxp-survey-native]",
-    "[data-ccxp-survey-template]",
-    "[data-ccxp-preserve-layout]",
-  ].join(",");
-
-  function isNativeSurface(doc: Document) {
-    return Boolean(doc.querySelector(nativeSelector));
+  const { isNativeSurface } = namespace;
+  if (!isNativeSurface) {
+    return;
   }
 
-  function isLegacyMainDocument(doc: Document) {
+  const isLegacyMainDocument = (doc: Document) => {
     const body = doc.querySelector("body");
     if (!body || isNativeSurface(doc) || body.querySelector("main, [role=main]")) {
       return false;
+    }
+    const legacyPe = namespace.isLegacyPePage?.(doc);
+    if (legacyPe !== undefined) {
+      return legacyPe;
     }
     if (/\/ccxp\/inquire\/xp03_m\.htm$/i.test(doc.location.pathname)) {
       return (
@@ -136,7 +125,7 @@
       body.matches("[background], [bgcolor]") ||
       Boolean(body.querySelector(":scope > table[width], form > table"))
     );
-  }
+  };
 
   function prepareLegacySurface(
     targetDocument: Document,

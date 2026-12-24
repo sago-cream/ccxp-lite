@@ -1,4 +1,7 @@
 (function injectCcxpLiteStaffHistoryPageScript() {
+  if (globalThis.CCXP_LITE?.isLegacyPePage?.(document) === false) {
+    return;
+  }
   const sharedDom = globalThis.CCXP_LITE?.sharedDom;
   const pageScriptId = "ccxp-lite-staff-history-page-script";
   if (document.querySelector(`#${CSS.escape(pageScriptId)}`)) {

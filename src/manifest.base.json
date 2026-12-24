@@ -64,6 +64,7 @@
         "shared/ui/library.js",
         "shared/brand.js",
         "shared/dom.js",
+        "shared/page-ownership.js",
         "shared/ui/legacy-style.js",
         "shared/analytics.js",
         "shared/ui/loading.js",
@@ -167,8 +168,9 @@
         "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/1/14D/*",
         "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/1/14D/*"
       ],
-      "run_at": "document_start",
+      "run_at": "document_end",
       "js": [
+        "shared/page-ownership.js",
         "shared/ui/library.js",
         "work-log/labels.js",
         "work-log/locale.js",
@@ -214,7 +216,7 @@
         "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/3/3000/PE30001.php*"
       ],
       "run_at": "document_start",
-      "css": ["staff-registration/startup.css", "staff-registration/content.css"]
+      "css": ["staff-registration/content.css"]
     },
     {
       "matches": [

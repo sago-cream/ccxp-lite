@@ -1,12 +1,14 @@
 (function enhanceStaffRegistration() {
+  if (globalThis.CCXP_LITE?.isLegacyPePage?.(document) === false) {
+    return;
+  }
   const form = document.querySelector<HTMLFormElement>("#smart-form");
   const title = form?.querySelector<HTMLElement>("h5.NORMAL_BLK");
   const navigation = document.querySelector<HTMLElement>("#float_menu");
   if (!form || !title || !navigation || document.querySelector(".ccxp-registration-header")) {
-    document.documentElement.dataset.ccxpRegistrationReady = "true";
     return;
   }
-  document.documentElement.classList.add("ccxp-registration");
+  document.documentElement.classList.add("ccxp-lite-registration");
   const key = "ccxp-lite-staff-registration-english";
   let english = false;
   try {
