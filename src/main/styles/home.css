@@ -194,9 +194,6 @@ html[data-ccxp-lite-scope="main"] .ccxp-home-search > input {
 .ccxp-home-content:has(.ccxp-home-search-results:not([hidden])) .ccxp-home-shortcuts {
   visibility: hidden;
 }
-.ccxp-home-search-context[hidden] {
-  display: none;
-}
 .ccxp-home-search-result {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -217,8 +214,7 @@ html[data-ccxp-lite-scope="main"] .ccxp-home-search > input {
   background: var(--ccxp-lite-surface-muted);
   outline: none;
 }
-.ccxp-home-search-title,
-.ccxp-home-search-context {
+.ccxp-home-search-title {
   grid-column: 1;
   overflow-wrap: anywhere;
 }

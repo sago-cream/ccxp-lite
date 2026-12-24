@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { createTestWindow, loadModules, requireElement } from "../helpers/module-loader.js";
+import {
+  createTestWindow,
+  loadModules,
+  workLogLocaleModulePaths,
+  requireElement,
+} from "../helpers/module-loader.js";
 import { TestEvent } from "../helpers/dom-event.js";
 
 test.each(["I", "Q"])(
@@ -14,7 +19,7 @@ test.each(["I", "Q"])(
     <option value="EU0A">EU0A - \u7AF9\u5E2B\u6559\u80B2\u5B78\u9662 / College of Education</option>
     </select></td></tr></table><input type="submit"></form></div>`);
     const doc = window.document as unknown as Document;
-    loadModules(window, [".build/design/ui.js", "src/work-log/locale.ts"]);
+    loadModules(window, [".build/design/ui.js", ...workLogLocaleModulePaths]);
     doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
     const input = requireElement(doc.querySelector<HTMLInputElement>(`[name="K${prefix}_SRV_ID"]`));
     const select = requireElement(doc.querySelector<HTMLSelectElement>("select"));

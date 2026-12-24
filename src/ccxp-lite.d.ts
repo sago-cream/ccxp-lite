@@ -238,17 +238,6 @@ declare global {
       titleClassName: string,
       title: string,
     ) => HTMLDivElement;
-    createBrandPartnerIcon: (targetDocument: Document) => SVGElement;
-    createBrandPartnerLink: (
-      targetDocument: Document,
-      options?: {
-        linkClassName?: string;
-        iconWrapClassName?: string;
-        copyClassName?: string;
-        labelClassName?: string;
-        label?: string;
-      },
-    ) => { link: HTMLButtonElement };
   }
 
   interface CcxpLiteRuntime {
@@ -287,7 +276,7 @@ declare global {
           ) => void;
         }
       | undefined;
-    addCleanupTask: (task: () => void) => void;
+    addCleanupTask: (task: () => void, owner?: Document) => void;
   }
 
   interface CcxpLiteSharedTheme {
@@ -311,60 +300,19 @@ declare global {
     ) => CcxpLiteAnalyticsMessage | undefined;
   }
 
-  interface CcxpLiteShared extends CcxpLiteSharedAnalytics {
-    TOKENS: Record<string, string>;
+  interface CcxpLiteShared
+    extends
+      CcxpLiteSharedAnalytics,
+      CcxpLiteSharedBrand,
+      CcxpLiteSharedLocale,
+      CcxpLiteSharedTheme,
+      Omit<CcxpLiteSharedDom, "invalidateContext">,
+      Pick<
+        CcxpLiteSharedConstants,
+        "TOKENS" | "LOCALIZED_STRINGS" | "SIDEBAR_CATEGORIES" | "ASSETS"
+      > {
     STRINGS: Record<string, string>;
-    LOCALIZED_STRINGS: Record<string, Record<string, string>>;
-    SIDEBAR_CATEGORIES: ReadonlyArray<{
-      id: string;
-      labelKey: string;
-      fallbackLabel?: string;
-      icon: string;
-      summaryLabels?: readonly string[];
-      summaryLabelsEnglish?: readonly string[];
-      itemLabels: readonly string[];
-    }>;
-    ASSETS: Record<string, string>;
-    ensureThemeDocument: (targetDocument: Document, scope: string) => boolean;
-    getLocalizedStrings: (locale: string) => Readonly<Record<string, string>>;
-    rememberLocale: (locale: string | undefined, targetDocument: Document | undefined) => string;
-    normalizeLocale: (locale: string) => string;
-    resolveLocaleFromDocument: (targetDocument: Document) => string;
-    createSupportLinks: (targetDocument: Document) => readonly HTMLAnchorElement[];
-    createBrandImage: (
-      targetDocument: Document,
-      className: string,
-      assetPath?: string,
-    ) => HTMLImageElement;
-    createBrandCopy: (
-      targetDocument: Document,
-      containerClassName: string,
-      titleClassName: string,
-      title: string,
-    ) => HTMLDivElement;
-    createBrandPartnerIcon: (targetDocument: Document) => SVGElement;
-    createBrandPartnerLink: (
-      targetDocument: Document,
-      options?: {
-        linkClassName?: string;
-        iconWrapClassName?: string;
-        copyClassName?: string;
-        labelClassName?: string;
-        label?: string;
-      },
-    ) => { link: HTMLButtonElement };
-    ensureDocumentHead: (targetDocument: Document) => HTMLHeadElement | undefined;
-    ensureDocumentBody: (targetDocument: Document) => HTMLBodyElement | undefined;
-    moveChildNodes: (sourceNode: ParentNode & Node, targetNode: ParentNode & Node) => void;
-    removeNode: (node: ChildNode | undefined) => void;
-    isDocumentComplete: (targetDocument: Document) => boolean;
-    cleanLegacyAttributes: (node: Node | undefined) => void;
-    isContextValid: () => boolean;
-    ensureContextValid: () => boolean;
     invalidateContext: () => void;
-    getRuntimeSafely: () => CcxpLiteRuntime | undefined;
-    getLocalStorageAreaSafely: CcxpLiteSharedDom["getLocalStorageAreaSafely"];
-    addCleanupTask: (task: () => void) => void;
   }
 
   interface CcxpLiteSidebar {
@@ -432,11 +380,6 @@ declare global {
       targetDocument: Document,
       strings?: Readonly<Record<string, string>>,
     ) => HTMLElement;
-    createAccountGuide: (
-      targetDocument: Document,
-      strings?: Readonly<Record<string, string>>,
-      supportLinks?: HTMLElement,
-    ) => HTMLElement;
     createSection: (targetDocument: Document, className: string) => HTMLElement;
   }
 
@@ -457,12 +400,6 @@ declare global {
       utilityLinksTable: Element | undefined,
       excludedAnchor: HTMLAnchorElement | undefined,
       serviceLinkNode: Element | undefined,
-      strings?: Readonly<Record<string, string>>,
-    ) => HTMLElement | undefined;
-    buildSupportLinks: (
-      targetDocument: Document,
-      serviceLinkNode: Element | undefined,
-      cannotLoginAnchor: HTMLAnchorElement | undefined,
       strings?: Readonly<Record<string, string>>,
     ) => HTMLElement | undefined;
     buildLoginHelperLink: (
@@ -599,10 +536,6 @@ declare global {
       navDocument: Document,
       strings: Readonly<Record<string, string>>,
     ) => CcxpLiteSidebarModel | undefined;
-    filterFavoriteLinks: (
-      links: readonly CcxpLiteSidebarLinkItem[],
-      query: string,
-    ) => readonly CcxpLiteSidebarLinkItem[];
     filterCategories: (
       categories: readonly CcxpLiteSidebarCategoryNode[],
       query: string,
@@ -611,7 +544,6 @@ declare global {
       category: CcxpLiteSidebarCategoryNode | undefined,
       query: string,
     ) => CcxpLiteSidebarCategoryNode | undefined;
-    countLinksInTree: (item: CcxpLiteSidebarTreeNode | undefined) => number;
   }
 
   interface CcxpLiteSidebarUi {
@@ -635,7 +567,6 @@ declare global {
       state: CcxpLiteSidebarState,
       strings: Readonly<Record<string, string>>,
       onSwitch: () => void,
-      footer?: HTMLElement,
     ) => void;
   }
 
@@ -675,6 +606,32 @@ declare global {
   }
 
   interface CcxpLiteNamespace {
+    simplifyServiceNotices?: (
+      doc: Document,
+      getNavFrame: () => HTMLIFrameElement | undefined,
+      readSidebarVariant: () => string,
+    ) => void;
+    workLogLabels?: {
+      translations: Readonly<Record<string, string>>;
+      splitLabel: (text: string) => [string, string] | undefined;
+    };
+    createFavoriteStorage?: (normalize: (value: unknown) => string) => Pick<
+      CcxpLiteSidebarFavorites,
+      | "FAVORITES_STORAGE_SCOPE_PATH"
+      | "FAVORITES_STORAGE_KEY"
+      | "areFavoritesLoaded"
+      | "initializeFavorites"
+    > & {
+      favoriteState: { readonly ids: ReadonlySet<string> };
+      writeFavoriteIds: (ids: ReadonlySet<string>) => void;
+    };
+    legacyTree?: {
+      parseSidebarTree: (doc: Document) => CcxpLiteLegacySidebarFolderNode | undefined;
+      isLinkKeySubset: (keys: ReadonlySet<string>, reference: ReadonlySet<string>) => boolean;
+      normalizeSidebarLabel: (label: string | undefined) => string;
+      parseLegacyLink: (link: string) => { href: string; target: string };
+      toPlainText: (html: unknown, doc: Document) => string;
+    };
     shared?: CcxpLiteShared;
     designTokens?: {
       tokens: Readonly<Record<string, string>>;
@@ -714,11 +671,6 @@ declare global {
     sidebarData?: CcxpLiteSidebarData;
     sidebarUi?: CcxpLiteSidebarUi;
     sidebarRuntime?: CcxpLiteSidebarRuntime;
-    menuData?: Record<string, unknown>;
-    menuFavorites?: Record<string, unknown>;
-    menuRuntime?: Record<string, unknown>;
-    menuState?: Record<string, unknown>;
-    menuUi?: Record<string, unknown>;
     decaptchaShared?: CcxpLiteDecaptchaShared;
     decaptcha?: CcxpLiteCaptchaPredictor;
     decaptchaModel?: CcxpLiteDecaptchaModel;

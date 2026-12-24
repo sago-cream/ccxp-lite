@@ -9,7 +9,7 @@
   if (!namespace.loginLinks || !namespace.loginNotices) {
     return;
   }
-  const { isCannotLoginLabel, buildLoginHelperLink, buildSupportLinks, buildHeaderUtilityLinks } =
+  const { isCannotLoginLabel, buildLoginHelperLink, buildHeaderUtilityLinks } =
     namespace.loginLinks;
   const { normalizeAnnouncementHeading, hasAnnouncementHeading, prepareAnnouncementTable } =
     namespace.loginNotices;
@@ -394,7 +394,7 @@
     findCannotLoginLink,
     findServiceLink,
     buildHeaderUtilityLinks,
-    buildSupportLinks,
+
     buildLoginHelperLink,
     collapseLegacyServiceRow,
     collapseLegacyCannotLoginLink,

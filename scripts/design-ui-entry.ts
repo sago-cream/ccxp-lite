@@ -1,9 +1,21 @@
 import * as renderer from "@ccxp-lite/ui/renderer";
 import * as controller from "@ccxp-lite/ui/controller";
 import * as buttons from "@ccxp-lite/ui/buttons";
-import * as icons from "@ccxp-lite/ui/icons";
+import {
+  createClassicChevronIcon,
+  createSearchIcon,
+  createBreadcrumbChevronIcon,
+  createExternalLinkIcon,
+  createFavoriteStarIcon,
+  createBackIcon,
+  createForwardIcon,
+  createCategoryIcon,
+  createAudioIcon,
+  createPasswordVisibilityIcon,
+  createLandingExternalLinkIcon,
+  createAnnouncementMegaphoneIcon,
+} from "@ccxp-lite/ui/icons";
 import * as display from "@ccxp-lite/ui/display";
-import * as switchControl from "@ccxp-lite/ui/switch";
 import * as popover from "@ccxp-lite/ui/popover";
 import * as fields from "@ccxp-lite/ui/fields";
 import * as dialog from "@ccxp-lite/ui/dialog";
@@ -14,9 +26,21 @@ const namespace = globalThis.CCXP_LITE;
 namespace.uiRenderer = renderer;
 namespace.uiController = controller;
 namespace.uiButtons = buttons;
-namespace.uiIcons = icons;
+namespace.uiIcons = {
+  createClassicChevronIcon,
+  createSearchIcon,
+  createBreadcrumbChevronIcon,
+  createExternalLinkIcon,
+  createFavoriteStarIcon,
+  createBackIcon,
+  createForwardIcon,
+  createCategoryIcon,
+  createAudioIcon,
+  createPasswordVisibilityIcon,
+  createLandingExternalLinkIcon,
+  createAnnouncementMegaphoneIcon,
+};
 namespace.uiDisplay = display;
-namespace.uiSwitch = switchControl;
 namespace.loginFieldView = fields;
 namespace.sidebarDialogView = dialog;
 namespace.uiSearchSelect = { mountSearchSelect };
@@ -24,7 +48,7 @@ function registerPopover<T extends Node>(mounted: {
   element: T;
   destroy: () => void;
 }): { element: T; destroy: () => void } {
-  namespace.sharedDom?.addCleanupTask(mounted.destroy);
+  namespace.sharedDom?.addCleanupTask(mounted.destroy, mounted.element.ownerDocument ?? undefined);
   return mounted;
 }
 namespace.uiPopover = {

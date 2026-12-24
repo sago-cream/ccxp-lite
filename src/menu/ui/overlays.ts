@@ -3,7 +3,6 @@
   if (
     !namespace?.shared ||
     !namespace.sidebarState ||
-    !namespace.uiSwitch ||
     !namespace.uiIcons ||
     !namespace.uiRenderer ||
     !namespace.uiButtons ||
@@ -156,7 +155,6 @@
     state: CcxpLiteSidebarState,
     strings: Readonly<Record<string, string>>,
     rerender: () => void,
-    _footer?: HTMLElement,
   ) {
     profileCleanups.get(targetDocument)?.();
     targetDocument.querySelector(".ccxp-lite-sidebar-profile")?.remove();
@@ -434,7 +432,7 @@
         profileCleanups.get(targetDocument)?.();
         profileCleanups.delete(targetDocument);
         registeredDocuments.delete(targetDocument);
-      });
+      }, targetDocument);
     }
     const mount =
       state.sidebarVariant === "layered"

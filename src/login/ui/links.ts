@@ -17,41 +17,6 @@
     );
   }
 
-  function buildServicePhoneLink(
-    targetDocument: Document,
-    serviceLinkNode: Element | undefined,
-    strings: Readonly<Record<string, string>> = getLocalizedStrings("zh"),
-  ) {
-    if (!serviceLinkNode) {
-      return undefined;
-    }
-    const sourceAnchor = serviceLinkNode.matches("a[href]")
-      ? (serviceLinkNode as HTMLAnchorElement)
-      : serviceLinkNode.querySelector<HTMLAnchorElement>("a[href]");
-    const sourceLabel = normalizeSupportLabel(sourceAnchor?.textContent);
-    return buildLandingSupportLink(
-      targetDocument,
-      sourceAnchor ?? undefined,
-      sourceLabel === "" ? strings.servicePhone : sourceLabel,
-    );
-  }
-
-  function buildCannotLoginLink(
-    targetDocument: Document,
-    sourceAnchor: HTMLAnchorElement | undefined,
-    strings: Readonly<Record<string, string>> = getLocalizedStrings("zh"),
-  ) {
-    if (!sourceAnchor) {
-      return undefined;
-    }
-    const sourceLabel = normalizeSupportLabel(sourceAnchor.textContent);
-    let labelText = strings.cannotLogin;
-    if (!isCannotLoginLabel(sourceLabel) && sourceLabel !== "") {
-      labelText = sourceLabel;
-    }
-    return buildLandingSupportLink(targetDocument, sourceAnchor, labelText);
-  }
-
   function buildLoginHelperLink(
     targetDocument: Document,
     sourceAnchor: HTMLAnchorElement | undefined,
@@ -78,60 +43,6 @@
       .replaceAll(/[<>\uFF1C\uFF1E]+/g, " ")
       .replaceAll(/\s+/g, " ")
       .trim();
-  }
-
-  function buildLandingSupportLink(
-    targetDocument: Document,
-    sourceAnchor: HTMLAnchorElement | undefined,
-    labelText: string,
-    variant: "primary" | "secondary" = "secondary",
-  ) {
-    if (!sourceAnchor) {
-      return undefined;
-    }
-    const anchor = targetDocument.createElement("a");
-    anchor.className =
-      "ccxp-lite-landing-service-link ccxp-lite-action-control " +
-      `ccxp-lite-action-control-${variant} ccxp-lite-landing-service-link-${variant}`;
-    anchor.href = sourceAnchor.href;
-    anchor.target = sourceAnchor.target === "" ? "_blank" : sourceAnchor.target;
-    anchor.rel = "noopener noreferrer";
-    copyLegacyAnchorHandlers(sourceAnchor, anchor);
-    const label = targetDocument.createElement("span");
-    label.textContent = labelText;
-    anchor.append(label);
-    anchor.append(createLandingExternalLinkIcon(targetDocument));
-    return anchor;
-  }
-
-  function buildSupportLinks(
-    targetDocument: Document,
-    serviceLinkNode: Element | undefined,
-    cannotLoginAnchor: HTMLAnchorElement | undefined,
-    strings: Readonly<Record<string, string>> = getLocalizedStrings("zh"),
-  ) {
-    const servicePhoneLink = buildServicePhoneLink(targetDocument, serviceLinkNode, strings);
-    const cannotLoginLink = buildCannotLoginLink(targetDocument, cannotLoginAnchor, strings);
-    if (!servicePhoneLink && !cannotLoginLink) {
-      return undefined;
-    }
-    if (servicePhoneLink) {
-      servicePhoneLink.classList.remove("ccxp-lite-landing-service-link-secondary");
-      servicePhoneLink.classList.add("ccxp-lite-landing-service-link-secondary");
-    }
-    if (cannotLoginLink) {
-      cannotLoginLink.classList.remove("ccxp-lite-landing-service-link-secondary");
-      cannotLoginLink.classList.add("ccxp-lite-landing-service-link-primary");
-    }
-    const wrap = targetDocument.createElement("div");
-    wrap.className = "ccxp-lite-landing-support-links";
-    if (cannotLoginLink) {
-      wrap.append(cannotLoginLink);
-    }
-    if (servicePhoneLink) {
-      wrap.append(servicePhoneLink);
-    }
-    return wrap;
   }
 
   function buildHeaderUtilityLinks(
@@ -212,7 +123,6 @@
   namespace.loginLinks = {
     isCannotLoginLabel,
     buildLoginHelperLink,
-    buildSupportLinks,
     buildHeaderUtilityLinks,
   };
 })(globalThis);

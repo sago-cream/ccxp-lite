@@ -100,8 +100,8 @@ namespace contracts. ESM imports are for package and catalog code; unbundled ext
 use the namespace. Shared popover CSS is also copied from the package by the build.
 
 The content-script order in `manifest.base.json` is part of the module contract. Add shared
-modules before their consumers, and keep the module lists in `test/helpers/module-loader.ts`
-in sync. OAuth's smaller content-script list does not use these UI modules.
+modules before their consumers, and keep the shared and route-specific groups in dependency order.
+The test loader derives module order from the manifest. OAuth's smaller content-script list does not use these UI modules.
 
 ## Regression checks
 

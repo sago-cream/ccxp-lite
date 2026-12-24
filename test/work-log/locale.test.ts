@@ -1,6 +1,11 @@
 import { TestEvent } from "../helpers/dom-event.js";
-import { expect, test } from "vitest";
-import { createTestWindow, loadModules, requireValue } from "../helpers/module-loader.js";
+import { expect, test, vi } from "vitest";
+import {
+  createTestWindow,
+  loadModules,
+  workLogLocaleModulePaths,
+  requireValue,
+} from "../helpers/module-loader.js";
 
 test("waits for native parsing before moving form controls", async () => {
   const { window } = createTestWindow(`
@@ -15,7 +20,7 @@ test("waits for native parsing before moving form controls", async () => {
   const primary = requireValue(
     doc.querySelector<HTMLInputElement>('[name="S_SUBMIT"]') ?? undefined,
   );
-  loadModules(window, [".build/design/ui.js", "src/work-log/locale.ts"]);
+  loadModules(window, [".build/design/ui.js", ...workLogLocaleModulePaths]);
   doc.body.append(doc.createElement("span"));
   await window.happyDOM.waitUntilComplete();
   expect(cell.isConnected).toBe(true);
@@ -42,7 +47,7 @@ test("switches labels without changing form values and reapplies after a body re
     "beforeend",
     '<a href="20141023_Manual.pdf">Manual</a><div><a href="https://goo.gl/example">Slides</a></div><div id="divContact">\u64CD\u4F5C\u554F\u984C\u8ACB\u5148\u6D3D\u5DE5\u4F5C\u55AE\u4F4D\u5F8C\u6D3D\u4EBA\u4E8B\u5BA4</div>',
   );
-  loadModules(window, [".build/design/ui.js", "src/work-log/locale.ts"]);
+  loadModules(window, [".build/design/ui.js", ...workLogLocaleModulePaths]);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   const toggle = requireValue(doc.querySelector<HTMLInputElement>('[role="switch"]') ?? undefined);
   expect(toggle.getAttribute("aria-checked")).toBe("false");
@@ -107,7 +112,7 @@ test("search reload opens returned records and preserves native submit values", 
     '<div id="divTitle">Title</div><div id="insTask"></div><div id="queTask"><form id="queForm"><input type="submit" name="S_SUBMIT" value="\u67E5\u8A62(Search)"></form><form id="listForm"><table><tr><td>Returned record</td></tr></table></form></div>';
   const first = createTestWindow(fixture).window;
   const doc = first.document as unknown as Document;
-  loadModules(first, ["src/work-log/locale.ts"]);
+  loadModules(first, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   requireValue(doc.querySelector<HTMLInputElement>('[role="switch"]') ?? undefined).click();
   const button = requireValue(
@@ -126,7 +131,7 @@ test("search reload opens returned records and preserves native submit values", 
     second.sessionStorage.setItem(key, first.sessionStorage.getItem(key) ?? "");
   }
   const nextDoc = second.document as unknown as Document;
-  loadModules(second, ["src/work-log/locale.ts"]);
+  loadModules(second, workLogLocaleModulePaths);
   nextDoc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   expect(nextDoc.documentElement.dataset.ccxpLiteWorkLogSection).toBe("search");
   expect(nextDoc.documentElement.dataset.ccxpLiteWorkLogLanguage).toBe("en");
@@ -143,7 +148,7 @@ test("labels both working-department controls in each language", async () => {
     '<div id="divTitle">Title</div><div id="insTask"><form><table><tr><th>\u5DE5\u4F5C\u55AE\u4F4D</th><td><input type="text" name="KI_SRV_ID"><select name="I_SRV_ID"><option>EJ03</option></select></td></tr></table></form></div><div id="queTask"><form id="queForm"><table><tr><th>\u5DE5\u4F5C\u55AE\u4F4D</th><td><input type="text" name="KQ_SRV_ID"><select name="Q_SRV_ID"><option>\uFF0D\u8ACB\u9078\u64C7</option></select></td></tr></table></form></div>',
   );
   const doc = window.document as unknown as Document;
-  loadModules(window, ["src/work-log/locale.ts"]);
+  loadModules(window, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   const cells = doc.querySelectorAll<HTMLElement>(".ccxp-lite-work-log-department-controls");
   expect(cells).toHaveLength(2);
@@ -169,7 +174,7 @@ test("maps approval checkboxes to the native search field", async () => {
     '<div id="divTitle">Title</div><div id="insTask"></div><div id="queTask"><form id="queForm"><table><tr><th>\u662F\u5426\u5BE9\u6838</th><td><select name="Q_PASS_MARK"><option value="ALL" selected>\u4E0D\u5206\u662F\u5426\u5BE9\u6838\u5168\u90E8</option><option value="Y">\u662F</option><option value="N">\u5426</option></select></td></tr></table></form></div>',
   );
   const doc = window.document as unknown as Document;
-  loadModules(window, ["src/work-log/locale.ts"]);
+  loadModules(window, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   const native = requireValue(
     doc.querySelector<HTMLSelectElement>('select[name="Q_PASS_MARK"]') ?? undefined,
@@ -208,7 +213,7 @@ test("translates native date control names", async () => {
     '<div id="divTitle">Title</div><div id="insTask"><input class="ccxp-lite-native-date" data-ccxp-lite-date-label-zh="\u5DE5\u4F5C\u65E5\u671F" data-ccxp-lite-date-label-en="Working date"></div><div id="queTask"></div>',
   );
   const doc = window.document as unknown as Document;
-  loadModules(window, ["src/work-log/locale.ts"]);
+  loadModules(window, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   const date = requireValue(
     doc.querySelector<HTMLInputElement>(".ccxp-lite-native-date") ?? undefined,
@@ -262,7 +267,7 @@ test("groups populated records and preserves controls in expandable details", as
   edit.addEventListener("click", () => {
     edits++;
   });
-  loadModules(window, ["src/work-log/locale.ts"]);
+  loadModules(window, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   const table = requireValue(doc.querySelector("table") ?? undefined);
   expect(table.rows[0].cells).toHaveLength(5);
@@ -305,7 +310,7 @@ test("supports results-only pages with merged total cells", async () => {
     `<form id="listForm"><table><tr><th>\u5DE5\u4F5C\u65E5\u671F</th>${"<th>Column</th>".repeat(14)}</tr><tr><td colspan="3">\u7D2F\u8A08\u5DE5\u4F5C\u6642\u6578</td><td>6</td><td colspan="4">\u7D2F\u8A08\u6838\u5B9A\u5DE5\u4F5C\u6642\u6578</td><td>0</td><td colspan="6"></td></tr><tr><td colspan="17">Reminder</td></tr></table></form>`,
   );
   const doc = window.document as unknown as Document;
-  loadModules(window, ["src/work-log/locale.ts"]);
+  loadModules(window, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   const table = requireValue(doc.querySelector("table") ?? undefined);
   expect(table.rows[0].cells).toHaveLength(5);
@@ -323,14 +328,14 @@ test("keeps transport responses raw and binds controls after importing them", as
   const response = createTestWindow(fixture).window;
   response.name = "ccxp-lite-pe14d-transport";
   const responseDoc = response.document as unknown as Document;
-  loadModules(response, ["src/work-log/locale.ts", "src/work-log/content.ts"]);
+  loadModules(response, [...workLogLocaleModulePaths, "src/work-log/content.ts"]);
   responseDoc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   expect(responseDoc.querySelector("nav")).toBeNull();
   expect(responseDoc.querySelector("script")).toBeNull();
   expect(responseDoc.querySelector("#ccxp-lite-work-log-sections")).toBeNull();
   const visible = createTestWindow(fixture).window;
   const doc = visible.document as unknown as Document;
-  loadModules(visible, ["src/work-log/locale.ts"]);
+  loadModules(visible, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   doc.body.replaceWith(doc.importNode(responseDoc.body, true));
   await visible.happyDOM.waitUntilComplete();
@@ -370,7 +375,7 @@ test("does not mark nested tables inside form cells as presentation form fields"
     "</div>";
   const { window } = createTestWindow(fixture);
   const doc = window.document as unknown as Document;
-  loadModules(window, [".build/design/ui.js", "src/work-log/locale.ts"]);
+  loadModules(window, [".build/design/ui.js", ...workLogLocaleModulePaths]);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   const formTable = doc.querySelector("#insTask form > table");
   const nestedTable = doc.querySelector("#nestedTaskTable");
@@ -415,7 +420,7 @@ test("translates task information table headers when toggling English", async ()
     "</div>";
   const { window } = createTestWindow(fixture);
   const doc = window.document as unknown as Document;
-  loadModules(window, [".build/design/ui.js", "src/work-log/locale.ts"]);
+  loadModules(window, [".build/design/ui.js", ...workLogLocaleModulePaths]);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
 
   const toggle = requireValue(doc.querySelector<HTMLInputElement>('[role="switch"]') ?? undefined);
@@ -477,7 +482,7 @@ test("hides unsearched empty results and replaces the dated host caption", async
     '<div id="divTitle">Title</div><div id="insTask"></div><div id="queTask"><form id="queForm"></form><form id="listForm"><p class="H12" style="font-size:20px">1150901\u81F31150930\u7684\u67E5\u8A62\u7D50\u679C(Search Result from 1150901 to 1150930)</p><table><tr><th>Date</th></tr><tr><td>0</td></tr></table></form></div>',
   );
   const doc = window.document as unknown as Document;
-  loadModules(window, ["src/work-log/locale.ts"]);
+  loadModules(window, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   requireValue(doc.querySelector<HTMLInputElement>('[value="search"]') ?? undefined).click();
   expect(doc.querySelector<HTMLElement>("#listForm")?.hidden).toBe(true);
@@ -507,7 +512,7 @@ test("preserves bilingual labels with missing translations and nested separators
     select.append(option);
   }
   select.value = "3";
-  loadModules(window, ["src/work-log/locale.ts"]);
+  loadModules(window, workLogLocaleModulePaths);
   doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
   const readLabels = () => [...select.options].map((option) => option.textContent);
   expect(readLabels()).toEqual(cases.map(([, zh]) => zh));
@@ -517,5 +522,24 @@ test("preserves bilingual labels with missing translations and nested separators
   expect(select.value).toBe("3");
   toggle.click();
   expect(readLabels()).toEqual(cases.map(([, zh]) => zh));
+  await window.happyDOM.close();
+});
+
+test("updates changed labels without rescanning the page for batch progress", async () => {
+  const { window } = createTestWindow(
+    '<div id="divTitle">Title</div><p id="label">Original</p><div id="ccxp-lite-batch"></div>',
+  );
+  const doc = window.document as unknown as Document;
+  loadModules(window, workLogLocaleModulePaths);
+  doc.dispatchEvent(new TestEvent("DOMContentLoaded"));
+  requireValue(doc.querySelector<HTMLInputElement>('[role="switch"]') ?? undefined).click();
+  await window.happyDOM.waitUntilComplete();
+  const walk = vi.spyOn(doc, "createTreeWalker");
+  const label = requireValue(doc.querySelector("#label")?.firstChild ?? undefined);
+  label.nodeValue = "\u4EFB\u52D9\u8CC7\u8A0A";
+  requireValue(doc.querySelector("#ccxp-lite-batch") ?? undefined).textContent = "1/100";
+  await window.happyDOM.waitUntilComplete();
+  expect(label.nodeValue).toBe("Task information");
+  expect(walk).not.toHaveBeenCalled();
   await window.happyDOM.close();
 });

@@ -47,7 +47,6 @@
 
 .ccxp-lite-landing-body > .ccxp-lite-landing-login,
 .ccxp-lite-landing-body .ccxp-lite-landing-inplace-login,
-.ccxp-lite-landing-body > .ccxp-lite-landing-tabs,
 .ccxp-lite-landing-body > .ccxp-lite-landing-notices {
   width: 100%;
   min-width: 0;
@@ -128,11 +127,6 @@ html[data-ccxp-lite-scope="landing"] .ccxp-lite-landing-utility-link:focus-visib
   font: var(--ccxp-lite-type-primary-link) !important;
 }
 
-html[data-ccxp-lite-scope="landing"] .ccxp-lite-landing-utility-separator {
-  color: var(--ccxp-lite-type-body-muted-color);
-  font: var(--ccxp-lite-type-body) !important;
-}
-
 .ccxp-lite-landing-link-icon {
   width: 1em;
   height: 1em;
@@ -199,10 +193,6 @@ html[data-ccxp-lite-scope="landing"] .ccxp-lite-landing-utility-separator {
 .ccxp-lite-landing-lang a {
   color: var(--ccxp-lite-type-utility-color) !important;
   font: var(--ccxp-lite-type-primary-link) !important;
-}
-
-.ccxp-lite-landing-links table {
-  width: 100% !important;
 }
 
 html[data-ccxp-lite-scope="landing"] body.ccxp-lite-landing-inplace-shell {
@@ -336,7 +326,6 @@ body.ccxp-lite-landing-inplace-direct > .ccxp-lite-login-helper-link {
 
   .ccxp-lite-landing-body > .ccxp-lite-landing-login,
   .ccxp-lite-landing-body .ccxp-lite-landing-inplace-login,
-  .ccxp-lite-landing-body > .ccxp-lite-landing-tabs,
   .ccxp-lite-landing-body > .ccxp-lite-landing-notices {
     align-self: stretch;
   }

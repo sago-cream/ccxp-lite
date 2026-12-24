@@ -10,65 +10,9 @@
   if (!namespace.uiPopover || !namespace.uiDisplay || !namespace.uiRenderer) {
     return;
   }
-  const { buildInfoPopover, buildInfoPopoverContent } = namespace.uiPopover;
+  const { buildInfoPopoverContent } = namespace.uiPopover;
   const { createSection } = namespace.uiDisplay;
   const { createRenderer } = namespace.uiRenderer;
-
-  function createAccountGuide(
-    targetDocument: Document,
-    strings: Readonly<Record<string, string>> = getLocalizedStrings("zh"),
-    supportLinks?: HTMLElement,
-  ) {
-    const copy = getGuideCopy(strings, targetDocument);
-    const dom = createRenderer(targetDocument);
-    return dom.element("section", { className: "ccxp-lite-account-guide" }, [
-      dom.element("div", { className: "ccxp-lite-account-guide-header" }, [
-        dom.element("div", { className: "ccxp-lite-account-guide-title-wrap" }, [
-          dom.element("h3", { className: "ccxp-lite-account-guide-title", text: copy.title }),
-          copy.infoItems.length === 0
-            ? undefined
-            : dom.element(
-                "ul",
-                { className: "ccxp-lite-account-guide-info-list" },
-                copy.infoItems.map((itemText) => dom.element("li", { text: itemText })),
-              ),
-        ]),
-      ]),
-      dom.element(
-        "ul",
-        { className: "ccxp-lite-account-guide-account-list" },
-        copy.accounts.map((spec) => buildAccountItem(targetDocument, spec)),
-      ),
-      supportLinks,
-    ]);
-  }
-
-  function buildAccountItem(
-    targetDocument: Document,
-    spec: Readonly<{
-      label: string;
-      value: string;
-      popup?: string;
-      popupLabel?: string;
-    }>,
-  ) {
-    const dom = createRenderer(targetDocument);
-    return dom.element("li", { className: "ccxp-lite-account-guide-account-item" }, [
-      dom.element("div", { className: "ccxp-lite-account-guide-account-line" }, [
-        dom.element("span", {
-          className: "ccxp-lite-account-guide-account-label",
-          text: `${spec.label}:`,
-        }),
-        dom.element("span", {
-          className: "ccxp-lite-account-guide-account-value",
-          text: spec.value,
-        }),
-        spec.popup === undefined || spec.popup === ""
-          ? undefined
-          : buildInfoPopover(targetDocument, spec.popup, spec.popupLabel ?? spec.label),
-      ]),
-    ]);
-  }
 
   function createAccountFormatExamples(
     targetDocument: Document,
@@ -139,13 +83,9 @@
     strings: Readonly<Record<string, string>>,
     targetDocument: Document,
   ): Readonly<{
-    title: string;
-    infoItems: readonly string[];
     accounts: ReadonlyArray<{
       label: string;
       value: string;
-      popup?: string;
-      popupLabel?: string;
     }>;
   }> {
     const documentLanguage = targetDocument.documentElement.lang.toLowerCase();
@@ -154,8 +94,6 @@
 
     if (!isZh) {
       return {
-        title: "Login Info",
-        infoItems: [],
         accounts: [
           {
             label: "Student / alumni account",
@@ -190,8 +128,6 @@
     }
 
     return {
-      title: "\u767B\u5165\u8CC7\u8A0A",
-      infoItems: [],
       accounts: [
         {
           label: "\u5B78\u751F\uFF0F\u6821\u53CB\u5E33\u865F",
@@ -249,7 +185,6 @@
     createAccountFormatPopover,
     createPasswordHelpActionButton,
     createPasswordHelpPopover,
-    createAccountGuide,
     createSection,
   };
 })(globalThis);

@@ -59,7 +59,7 @@
       this.renderController = createController(hostDocument);
       app.sharedDom?.addCleanupTask(() => {
         this.destroy();
-      });
+      }, hostDocument);
     }
 
     update(
@@ -79,7 +79,7 @@
       controllers.delete(this.hostDocument);
     }
 
-    private render() {
+    private render(searchOnly = false) {
       const shell = this.hostDocument.querySelector<HTMLElement>(`.${TOKENS.sidebarClass}`);
       const content = shell?.querySelector<HTMLElement>(".ccxp-lite-sidebar-content");
       if (!shell || !content) {
@@ -107,7 +107,9 @@
       const rerender = () => {
         this.render();
       };
-      mountSidebarVariantSwitch(this.hostDocument, state, this.strings, rerender);
+      if (!searchOnly) {
+        mountSidebarVariantSwitch(this.hostDocument, state, this.strings, rerender);
+      }
       if (trackedVariants.get(this.hostDocument) !== state.sidebarVariant) {
         trackedVariants.set(this.hostDocument, state.sidebarVariant);
         app.shared?.trackEvent?.(
@@ -197,7 +199,7 @@
       this.shellController.listen(this.searchInput, "input", () => {
         const state = getSidebarUiState(this.hostDocument);
         state.searchQuery = this.searchInput?.value ?? "";
-        this.render();
+        this.render(true);
       });
     }
 

@@ -45,18 +45,27 @@
 
   let big5Characters: Set<string> | undefined;
   function supportsBig5(text: string) {
+    if (!/[\u0080-\u{10FFFF}]/u.test(text)) {
+      return true;
+    }
     if (!big5Characters) {
-      big5Characters = new Set(
-        Array.from({ length: 128 }, (_item, index) => String.fromCodePoint(index)),
-      );
-      const decoder = new TextDecoder("big5");
+      // Separate each pair with NUL so multi-code-point mappings stay intact.
+      const pairs = new Uint8Array(126 * 157 * 3);
+      let offset = 0;
       for (let lead = 0x81; lead <= 0xfe; lead++) {
         for (let trail = 0x40; trail <= 0xfe; trail++) {
-          const decoded = decoder.decode(new Uint8Array([lead, trail]));
-          if (!decoded.includes("\uFFFD")) {
-            big5Characters.add(decoded);
+          if (trail > 0x7e && trail < 0xa1) {
+            continue;
           }
+          pairs[offset] = lead;
+          pairs[offset + 1] = trail;
+          offset += 3;
         }
+      }
+      big5Characters = new Set(new TextDecoder("big5").decode(pairs).split("\0"));
+      big5Characters.delete("\uFFFD");
+      for (let code = 0; code < 128; code++) {
+        big5Characters.add(String.fromCodePoint(code));
       }
     }
     // eslint-disable-next-line @typescript-eslint/no-misused-spread -- Big5 support is checked per Unicode code point; emoji sequences are rejected.
@@ -106,8 +115,8 @@
     return input;
   }
 
-  function value(form: HTMLFormElement, name: string) {
-    const data = new FormData(form).get(name);
+  function value(form: HTMLFormElement | FormData, name: string) {
+    const data = (form instanceof FormData ? form : new FormData(form)).get(name);
     return typeof data === "string" ? data : "";
   }
 
@@ -496,66 +505,75 @@
     return date;
   }
 
+  function buildPlan(
+    startDate: string,
+    endDate: string,
+    selected: ReadonlySet<number>,
+    form: FormData,
+  ): Plan {
+    const first = dateValue(startDate);
+    const last = dateValue(endDate);
+    const days = (last.getTime() - first.getTime()) / 86_400_000;
+    if (days < 0 || days > 366) {
+      throw new Error(
+        "\u7D50\u675F\u65E5\u671F\u4E0D\u53EF\u65E9\u65BC\u958B\u59CB\u65E5\u671F\uFF0C\u65E5\u671F\u5340\u9593\u6700\u591A\u4E00\u5E74\u3002",
+      );
+    }
+    const dates = new Set<string>();
+    for (let day = first.getTime(); day <= last.getTime(); day += 86_400_000) {
+      const date = new Date(day);
+      if (selected.has(date.getUTCDay())) {
+        dates.add(date.toISOString().slice(0, 10));
+      }
+    }
+
+    const start = `${value(form, "I_TASK_A_TM_Hour")}:${value(form, "I_TASK_A_TM_Minute")}`;
+    const end = `${value(form, "I_TASK_Z_TM_Hour")}:${value(form, "I_TASK_Z_TM_Minute")}`;
+    if (
+      !/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(start) ||
+      !/^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/u.test(end) ||
+      start >= end
+    ) {
+      throw new Error(
+        "\u7D50\u675F\u6642\u9593\u5FC5\u9808\u665A\u65BC\u958B\u59CB\u6642\u9593\uFF1B\u8DE8\u5348\u591C\u8ACB\u5206\u65E5\u767B\u9304\u3002",
+      );
+    }
+    const entries = [...dates].toSorted().map((date) => ({ date, start, end }));
+    if (entries.length === 0 || entries.length > 100) {
+      throw new Error(
+        "\u8ACB\u9078\u53D6\u65E5\u671F\u8207\u6642\u6BB5\uFF0C\u6BCF\u6279\u6700\u591A 100 \u7B46\u3002",
+      );
+    }
+    const task = value(form, "I_LAB_SERIAL");
+    const department = value(form, "I_SRV_ID");
+    const note = value(form, "I_TASK_NOTE").trim();
+    if (task === "" || department === "" || note === "" || note.length > 15) {
+      throw new Error(
+        "\u8ACB\u5148\u5728\u65B0\u589E\u8868\u55AE\u9078\u53D6\u4EFB\u52D9\u3001\u5DE5\u4F5C\u55AE\u4F4D\uFF0C\u4E26\u586B\u5BEB\u6700\u591A 15 \u5B57\u7684\u5DE5\u4F5C\u5167\u5BB9\u3002",
+      );
+    }
+    if (!supportsBig5(note)) {
+      throw new Error(
+        "\u5DE5\u4F5C\u5167\u5BB9\u542B Big5 \u7121\u6CD5\u8868\u793A\u7684\u5B57\u5143\uFF0C\u8ACB\u79FB\u9664\u8868\u60C5\u7B26\u865F\u6216\u6539\u7528\u5E38\u7528\u4E2D\u6587\u5B57\u3002",
+      );
+    }
+    const journal = readJournal();
+    return {
+      entries: entries.filter((entry) => journal[entryKey(task, entry)] === undefined),
+      task,
+      department,
+      note,
+    };
+  }
+
   function preparePlan() {
     try {
-      const first = dateValue(selectedDate(from));
-      const last = dateValue(selectedDate(until));
-      const days = (last.getTime() - first.getTime()) / 86_400_000;
-      if (days < 0 || days > 366) {
-        throw new Error(
-          "\u7D50\u675F\u65E5\u671F\u4E0D\u53EF\u65E9\u65BC\u958B\u59CB\u65E5\u671F\uFF0C\u65E5\u671F\u5340\u9593\u6700\u591A\u4E00\u5E74\u3002",
-        );
-      }
       const selected = new Set(
         [...weekdays.querySelectorAll<HTMLInputElement>("input:checked")].map((input) =>
           Number(input.value),
         ),
       );
-      const dates = new Set<string>();
-      for (let day = first.getTime(); day <= last.getTime(); day += 86_400_000) {
-        const date = new Date(day);
-        if (selected.has(date.getUTCDay())) {
-          dates.add(date.toISOString().slice(0, 10));
-        }
-      }
-      const form = hostForm();
-      const start = `${value(form, "I_TASK_A_TM_Hour")}:${value(form, "I_TASK_A_TM_Minute")}`;
-      const end = `${value(form, "I_TASK_Z_TM_Hour")}:${value(form, "I_TASK_Z_TM_Minute")}`;
-      if (
-        !/^(?:[01]\d|2[0-3]):[0-5]\d$/u.test(start) ||
-        !/^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/u.test(end) ||
-        start >= end
-      ) {
-        throw new Error(
-          "\u7D50\u675F\u6642\u9593\u5FC5\u9808\u665A\u65BC\u958B\u59CB\u6642\u9593\uFF1B\u8DE8\u5348\u591C\u8ACB\u5206\u65E5\u767B\u9304\u3002",
-        );
-      }
-      const entries = [...dates].toSorted().map((date) => ({ date, start, end }));
-      if (entries.length === 0 || entries.length > 100) {
-        throw new Error(
-          "\u8ACB\u9078\u53D6\u65E5\u671F\u8207\u6642\u6BB5\uFF0C\u6BCF\u6279\u6700\u591A 100 \u7B46\u3002",
-        );
-      }
-      const task = value(form, "I_LAB_SERIAL");
-      const department = value(form, "I_SRV_ID");
-      const note = value(form, "I_TASK_NOTE").trim();
-      if (task === "" || department === "" || note === "" || note.length > 15) {
-        throw new Error(
-          "\u8ACB\u5148\u5728\u65B0\u589E\u8868\u55AE\u9078\u53D6\u4EFB\u52D9\u3001\u5DE5\u4F5C\u55AE\u4F4D\uFF0C\u4E26\u586B\u5BEB\u6700\u591A 15 \u5B57\u7684\u5DE5\u4F5C\u5167\u5BB9\u3002",
-        );
-      }
-      if (!supportsBig5(note)) {
-        throw new Error(
-          "\u5DE5\u4F5C\u5167\u5BB9\u542B Big5 \u7121\u6CD5\u8868\u793A\u7684\u5B57\u5143\uFF0C\u8ACB\u79FB\u9664\u8868\u60C5\u7B26\u865F\u6216\u6539\u7528\u5E38\u7528\u4E2D\u6587\u5B57\u3002",
-        );
-      }
-      const journal = readJournal();
-      plan = {
-        entries: entries.filter((entry) => journal[entryKey(task, entry)] === undefined),
-        task,
-        department,
-        note,
-      };
+      plan = buildPlan(selectedDate(from), selectedDate(until), selected, new FormData(hostForm()));
       stale = false;
     } catch (error) {
       invalidate();

@@ -41,7 +41,6 @@
     {
       boundRerender: () => void;
       render: (() => void) | undefined;
-      unsubscribeFavorites: (() => void) | undefined;
     }
   >();
 
@@ -165,8 +164,6 @@
         strings,
       );
     };
-    rerenderBinding.unsubscribeFavorites?.();
-    rerenderBinding.unsubscribeFavorites = initializeFavorites(rerenderBinding.boundRerender);
     rerenderBinding.boundRerender();
   }
 
@@ -180,8 +177,14 @@
         binding.render?.();
       },
       render: undefined as (() => void) | undefined,
-      unsubscribeFavorites: undefined as (() => void) | undefined,
     };
+    // Subscribe before assigning render: already-loaded favorites notify synchronously.
+    const unsubscribe = initializeFavorites(binding.boundRerender);
+    namespace.sharedDom?.addCleanupTask(() => {
+      unsubscribe();
+      binding.render = undefined;
+      rerenderBindingByDocument.delete(targetDocument);
+    }, targetDocument);
     rerenderBindingByDocument.set(targetDocument, binding);
     return binding;
   }
