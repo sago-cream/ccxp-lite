@@ -173,18 +173,17 @@
 
   function triggerCleanup() {
     if (isArray(namespace.cleanupTasks)) {
-      for (const task of namespace.cleanupTasks) {
+      for (const task of namespace.cleanupTasks.splice(0)) {
         try {
           task();
         } catch {
           // Ignore cleanup errors
         }
       }
-      namespace.cleanupTasks = [];
     }
   }
 
-  function addCleanupTask(task: () => void) {
+  function addCleanupTask(task: () => void, owner?: Document) {
     if (typeof task !== "function") {
       return;
     }
@@ -195,7 +194,26 @@
     if (!isArray(namespace.cleanupTasks)) {
       namespace.cleanupTasks = [];
     }
-    namespace.cleanupTasks.push(task);
+    const view = owner?.defaultView;
+    if (!view || owner === document) {
+      namespace.cleanupTasks.push(task);
+      return;
+    }
+    const tasks = namespace.cleanupTasks;
+    const release = (event?: PageTransitionEvent) => {
+      // A page restored from the back-forward cache keeps its mounted controls.
+      if (event?.persisted === true) {
+        return;
+      }
+      view.removeEventListener("pagehide", release);
+      const index = tasks.indexOf(release);
+      if (index !== -1) {
+        tasks.splice(index, 1);
+      }
+      task();
+    };
+    view.addEventListener("pagehide", release);
+    tasks.push(release);
   }
 
   function verifyContextMonitorTick() {
@@ -238,45 +256,18 @@
     return;
   }
   const { TOKENS, LOCALIZED_STRINGS, SIDEBAR_CATEGORIES, ASSETS } = sharedConstants;
-  const { ensureThemeDocument } = sharedTheme;
-  const { getLocalizedStrings, normalizeLocale, rememberLocale, resolveLocaleFromDocument } =
-    sharedLocale;
-  const {
-    createSupportLinks,
-    createBrandImage,
-    createBrandCopy,
-    createBrandPartnerIcon,
-    createBrandPartnerLink,
-  } = sharedBrand;
   namespace.shared = {
     TOKENS,
     STRINGS: LOCALIZED_STRINGS.zh,
     LOCALIZED_STRINGS,
     SIDEBAR_CATEGORIES,
     ASSETS,
-    ensureThemeDocument,
-    getLocalizedStrings,
-    normalizeLocale,
-    rememberLocale,
-    resolveLocaleFromDocument,
-    createSupportLinks,
-    createBrandImage,
-    createBrandCopy,
-    createBrandPartnerIcon,
-    createBrandPartnerLink,
-    moveChildNodes,
-    removeNode,
-    ensureDocumentHead,
-    ensureDocumentBody,
-    isDocumentComplete,
-    cleanLegacyAttributes,
-    isContextValid,
-    ensureContextValid,
+    ...sharedTheme,
+    ...sharedLocale,
+    ...sharedBrand,
+    ...namespace.sharedDom,
     invalidateContext: () => {
       invalidateContext();
     },
-    getRuntimeSafely,
-    getLocalStorageAreaSafely,
-    addCleanupTask,
   };
 })(globalThis);

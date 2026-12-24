@@ -68,8 +68,19 @@
         "shared/analytics.js",
         "shared/ui/loading.js",
         "shared/ui/language.js",
-        "menu/model/state.js",
+        "menu/model/state.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE*"
+      ],
+      "run_at": "document_start",
+      "js": [
+        "menu/model/favorite-storage.js",
         "menu/model/favorites.js",
+        "menu/model/legacy-tree.js",
         "menu/model/data.js",
         "menu/runtime.js",
         "menu/ui/dialog-controller.js",
@@ -83,19 +94,48 @@
         "menu/ui/ordering.js",
         "menu/ui/controller.js",
         "menu/ui/bootstrap.js",
+        "main/home.js"
+      ],
+      "exclude_matches": [
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/*",
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/",
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/?*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/?*",
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/index.php*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/index.php*"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE*"
+      ],
+      "run_at": "document_start",
+      "js": [
         "shared/decaptcha.js",
         "login/auth/decaptcha.model.js",
         "login/auth/decaptcha.js",
         "inquire/decaptcha.model.js",
         "inquire/decaptcha.js",
         "login/locale.js",
+        "login/auth/captcha.js",
+        "inquire/captcha.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE*"
+      ],
+      "run_at": "document_start",
+      "js": [
         "login/ui/links.js",
         "login/ui/notice-view.js",
         "login/ui/notices.js",
         "login/ui/support.js",
         "login/auth/validation.js",
-        "login/auth/captcha.js",
-        "inquire/captcha.js",
         "login/ui/tabs.js",
         "login/ui/form-adapter.js",
         "login/ui/fields.js",
@@ -105,9 +145,22 @@
         "login/pipeline/identify.js",
         "login/pipeline/rewrite.js",
         "login/pipeline/style.js",
-        "login/pipeline/bootstrap.js",
-        "main/bootstrap.js"
+        "login/pipeline/bootstrap.js"
+      ],
+      "exclude_matches": [
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/*",
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/select_entry.php*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/select_entry.php*"
       ]
+    },
+    {
+      "matches": [
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE*",
+        "https://ccxp.nthu.edu.tw/ccxp/INQUIRE*"
+      ],
+      "run_at": "document_start",
+      "js": ["main/bootstrap.js"]
     },
     {
       "matches": [
@@ -115,7 +168,12 @@
         "https://ccxp.nthu.edu.tw/ccxp/INQUIRE/PE/1/14D/*"
       ],
       "run_at": "document_start",
-      "js": ["shared/ui/library.js", "work-log/locale.js", "work-log/content.js"],
+      "js": [
+        "shared/ui/library.js",
+        "work-log/labels.js",
+        "work-log/locale.js",
+        "work-log/content.js"
+      ],
       "all_frames": true,
       "css": ["work-log/content.css"]
     },

@@ -724,8 +724,7 @@ html[data-ccxp-lite-work-log-language] #insTask .ccxp-lite-task-card-field dd {
   color: var(--ccxp-lite-type-primary-link-color) !important;
 }
 
-#ccxp-lite-batch .ccxp-lite-batch-fields,
-#ccxp-lite-batch .ccxp-lite-date-parts {
+#ccxp-lite-batch .ccxp-lite-batch-fields {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
