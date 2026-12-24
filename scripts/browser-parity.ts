@@ -933,7 +933,11 @@ async function captureRevision(
           "/ccxp/INQUIRE/PE/3/3000/PE30001.php",
           "html[data-ccxp-registration-ready='true']",
         ],
-        ["staff-history", "/ccxp/INQUIRE/PE/3/3000/PE30003.php", "html.ccxp-staff-shell"],
+        [
+          "staff-history",
+          "/ccxp/INQUIRE/PE/3/3000/PE30003.php",
+          "html.ccxp-lite-staff-shell, html.ccxp-staff-shell",
+        ],
       ]) {
         process.stdout.write(`[${label}] ${name}\n`);
         await page.goto(`${ccxpOrigin}${route}`, { waitUntil: "domcontentloaded" });

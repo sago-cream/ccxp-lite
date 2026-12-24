@@ -41,6 +41,9 @@ describe("main bootstrap login path", () => {
     Object.defineProperty(mainFrame, "contentDocument", { value: mainWindow.document });
     window.requestAnimationFrame = vi.fn(() => 1) as unknown as typeof window.requestAnimationFrame;
     let sidebarReady = false;
+    Object.defineProperty(document, "readyState", {
+      get: () => (sidebarReady ? "complete" : "loading"),
+    });
     window.CCXP_LITE.sidebar = {
       simplifySidebar: () => {
         if (sidebarReady) {
@@ -135,7 +138,7 @@ describe("main bootstrap login path", () => {
 
   test("skins standalone inquire pages when they open outside the frameset", async () => {
     const { window } = createTestWindow(
-      "<!doctype html><html lang='zh'><head></head><body><main style='color: red !important; width: 11px !important; display: none !important'>Standalone page</main></body></html>",
+      "<!doctype html><html lang='zh'><head></head><body bgcolor='#fff'><div style='color: red !important; width: 11px !important; display: none !important'>Standalone page</div></body></html>",
       "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/JH/B/B.2/B.2.3/JHB23001.php?ACIXSTORE=test",
     );
 
@@ -147,7 +150,7 @@ describe("main bootstrap login path", () => {
 
     const document = window.document as unknown as Document;
     const body = document.body as HTMLBodyElement;
-    const main = document.querySelector<HTMLElement>("main");
+    const main = document.querySelector<HTMLElement>("div");
 
     expect(body.classList.contains("ccxp-lite-main-skin")).toBe(true);
     expect(body.style.getPropertyValue("background-image")).toBe("none");
@@ -328,7 +331,8 @@ test("prepareTurnstile ignores 0px pre-layout viewports and re-evaluates on DOMC
   const widget = document.createElement("div");
   widget.className = "cf-turnstile";
   widget.dataset.sitekey = "1x00000000000000000000AA";
-  document.body.append(widget);
+  document.body.innerHTML = createLoginHtml();
+  requireElement(document.querySelector("form")).append(widget);
   await new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
   });
@@ -445,3 +449,110 @@ test.each([
     }
   },
 );
+
+test.each([
+  [
+    "index.php",
+    `<div class="ccxp-native-login-rail"><button data-ccxp-ui-mode="alpha">Alpha</button></div>${createLoginHtml()}`,
+  ],
+  [
+    "xp03_m.htm",
+    '<template data-ccxp-home></template><table width="700"><tr><td class="td_item">Portal</td></tr></table>',
+  ],
+  ["JHB23001.php", "<form data-ccxp-survey-native><table><tr><td>Native</td></tr></table></form>"],
+  [
+    "JHB23001.php",
+    "<form data-ccxp-survey-template><table><tr><td>Native</td></tr></table></form>",
+  ],
+  ["index.php", '<div class="tab"><form><input type="text"><input type="password"></form></div>'],
+  [
+    "index.php",
+    '<section><form action="pre_select_entry.php"><input name="account"><input name="passwd" type="password"><div class="cf-turnstile" data-sitekey="test" data-theme="dark"></div></form></section>',
+  ],
+  [
+    "select_entry.php",
+    "<nav>Portal</nav><main><form><table><tr><td>New content</td></tr></table></form></main>",
+  ],
+  [
+    "xp03_m.htm",
+    '<table width="700"><tr><td class="td_item"><input type="search"></td></tr></table>',
+  ],
+  ["JH/B/B.2/B.2.3/JHB23001.php", "<main><button>Native evaluation</button></main>"],
+  ["other.php", "<section><button>Continue</button></section>"],
+])("preserves unfamiliar controls and inline styles on %s", (path, html) => {
+  const { window } = createTestWindow(
+    `<body style="color: red !important">${html}</body>`,
+    `https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/${path}`,
+  );
+  const doc = window.document as Document;
+  const before = doc.body.innerHTML;
+  const control = doc.querySelector("button, input");
+  loadModules(window, [
+    ...loginModulePaths,
+    "src/login/pipeline/bootstrap.ts",
+    "src/main/home.ts",
+    "src/main/bootstrap.ts",
+  ]);
+  expect(doc.body.innerHTML).toBe(before);
+  expect(doc.querySelector("button, input")).toBe(control);
+  expect(doc.body.style.getPropertyPriority("color")).toBe("important");
+  expect(doc.documentElement.dataset.ccxpLiteScope).toBeUndefined();
+});
+
+test("restores host frame sizing when legacy navigation becomes native", () => {
+  const { window } = createTestWindow(
+    undefined,
+    "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/select_entry.php",
+  );
+  const doc = window.document as Document;
+  /* eslint-disable @typescript-eslint/no-deprecated -- Happy DOM cannot parse legacy frames. */
+  const rows = doc.createElement("frameset");
+  const columns = doc.createElement("frameset");
+  const header = doc.createElement("frame");
+  const nav = doc.createElement("frame");
+  const main = doc.createElement("frame");
+  /* eslint-enable @typescript-eslint/no-deprecated */
+  rows.setAttribute("rows", "130,*");
+  columns.setAttribute("cols", "200,*");
+  header.setAttribute("src", "top.php");
+  nav.setAttribute("src", "IN_INQ_STU.php");
+  main.setAttribute("name", "main");
+  rows.append(header, columns);
+  columns.append(nav, main);
+  doc.body.replaceWith(rows);
+  const topDoc = createTestWindow('<table><tr><td id="idle">Timer</td></tr></table>').window
+    .document as Document;
+  const legacy = createTestWindow("<body>Tree</body>").window.document as Document;
+  const native = createTestWindow("<nav>New navigation</nav>").window.document as Document;
+  let current = native;
+  Object.defineProperty(header, "contentDocument", { value: topDoc });
+  Object.defineProperty(nav, "contentDocument", { get: () => current });
+  Object.defineProperty(main, "contentDocument", {
+    value: createTestWindow("<main>New page</main>").window.document,
+  });
+  const simplifySidebar = vi.fn(() => {
+    current.body.dataset.ccxpLiteSidebarApplied = "true";
+    columns.setAttribute("cols", "*,0");
+    main.setAttribute("noresize", "");
+  });
+  window.CCXP_LITE.sidebar = { simplifySidebar };
+  loadModules(window, loginBootstrapModulePaths);
+  expect(simplifySidebar).not.toHaveBeenCalled();
+  expect(rows.getAttribute("rows")).toBe("130,*");
+  expect(columns.getAttribute("cols")).toBe("200,*");
+  const FrameEvent = window.Event as unknown as typeof Event;
+  current = legacy;
+  current.documentElement.dataset.ccxpSiteMode = "legacy";
+  nav.dispatchEvent(new FrameEvent("load"));
+  expect(simplifySidebar).not.toHaveBeenCalled();
+  delete current.documentElement.dataset.ccxpSiteMode;
+  nav.dispatchEvent(new FrameEvent("load"));
+  expect(rows.getAttribute("rows")).toBe("0,*");
+  expect(columns.getAttribute("cols")).toBe("*,0");
+  current = native;
+  nav.dispatchEvent(new FrameEvent("load"));
+  expect(rows.getAttribute("rows")).toBe("130,*");
+  expect(columns.getAttribute("cols")).toBe("200,*");
+  expect(main.hasAttribute("noresize")).toBe(false);
+  expect(native.body.textContent).toBe("New navigation");
+});

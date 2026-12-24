@@ -140,6 +140,10 @@
       "reason": "Only student role navigation captured; other role-specific states remain unverified. Chinese and English anonymous login locales are covered separately."
     },
     {
+      "owners": ["src/work-log/", "src/staff-history/", "src/staff-registration/"],
+      "reason": "2026-12-25 live inspection found bilingual attendance controls and a closed assistant portal (December 17–31). Legacy captures cover the older layout. Synthetic native-page collision tests verify behavior only. Current registration and history views behind the closure remain unverified."
+    },
+    {
       "owners": ["src/staff-history/", "src/staff-registration/"],
       "reason": "Snapshots validate rendered layout, not live Kendo data loading, menus, editing, or submission; record-detail state not certified. Registration wage and latest-notice toasts expired before raw capture; only the special-identity reminder is retained."
     },

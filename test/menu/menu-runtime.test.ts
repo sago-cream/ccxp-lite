@@ -131,6 +131,13 @@ describe("sidebar runtime", () => {
     if (!frameDocument) {
       throw new Error("Expected iframe document");
     }
+    frameDocument.body.innerHTML = "<main><table><tr><td>Native</td></tr></table></main>";
+    frameDocument.body.setAttribute("bgcolor", "white");
+    destinationFrame.dispatchEvent(new TestEvent("load"));
+    expect(destinationFrame.hidden).toBe(false);
+    expect(frameDocument.body.getAttribute("bgcolor")).toBe("white");
+    expect(frameDocument.documentElement.dataset.ccxpLiteScope).toBeUndefined();
+
     frameDocument.body.innerHTML =
       '<div id="legacy" style="color: red !important; width: 11px !important; display: none !important">Legacy</div>';
 

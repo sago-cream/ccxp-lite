@@ -32,7 +32,7 @@ describe("Staff History shell", () => {
     notice?.addEventListener("click", () => {
       clicks++;
     });
-    loadModules(window, ["src/staff-history/shell.ts"]);
+    loadModules(window, ["src/shared/page-ownership.ts", "src/staff-history/shell.ts"]);
     expect((window.document as unknown as Document).querySelector(".fixed-action-btn #MD4")).toBe(
       notice,
     );
@@ -59,8 +59,8 @@ describe("Staff History shell", () => {
       "ccxp-lite-staff-history-view",
       JSON.stringify({ active: "B_HEAD", english: true }),
     );
-    loadModules(window, ["src/staff-history/shell.ts"]);
-    loadModules(window, ["src/staff-history/shell.ts"]);
+    loadModules(window, ["src/shared/page-ownership.ts", "src/staff-history/shell.ts"]);
+    loadModules(window, ["src/shared/page-ownership.ts", "src/staff-history/shell.ts"]);
     expect(
       (window.document as unknown as Document).querySelectorAll(".ccxp-staff-toolbar"),
     ).toHaveLength(1);
@@ -96,7 +96,7 @@ test("moves the original menu into header navigation and removes the floating tr
   const window = setup();
   const document = window.document as unknown as Document;
   const menu = document.querySelector(".fixed-action-btn ul");
-  loadModules(window, ["src/staff-history/shell.ts"]);
+  loadModules(window, ["src/shared/page-ownership.ts", "src/staff-history/shell.ts"]);
   const navigation = document.querySelector('[role="navigation"]');
   expect(navigation?.parentElement?.tagName).toBe("H4");
   expect(navigation?.querySelector("ul")).toBe(menu);
@@ -106,7 +106,7 @@ test("moves the original menu into header navigation and removes the floating tr
 test("keeps startup guidance in the header without suppressing unrelated host alerts", async () => {
   const window = setup();
   const document = window.document as unknown as Document;
-  loadModules(window, ["src/staff-history/shell.ts"]);
+  loadModules(window, ["src/shared/page-ownership.ts", "src/staff-history/shell.ts"]);
   const guidance = document.createElement("div");
   guidance.className = "toast";
   guidance.textContent = "\u82E5\u767C\u751F\u5217\u8868\u7A7A\u767D";

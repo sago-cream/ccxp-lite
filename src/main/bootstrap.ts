@@ -4,7 +4,7 @@
     return;
   }
   const { ensureLoadingSprite, releaseLoadingSprite } = namespace.uiLoading;
-  const { prepareLegacySurface } = namespace.uiLegacyStyle;
+  const { isLegacyMainDocument, isNativeSurface, prepareLegacySurface } = namespace.uiLegacyStyle;
   const { shared } = namespace;
   const { sidebar } = namespace;
   const { login } = namespace;
@@ -14,12 +14,10 @@
   }
   const sharedLib = shared;
 
-  const { TOKENS, ensureDocumentBody, isDocumentComplete, trackPageView } = sharedLib;
+  const { TOKENS, isDocumentComplete, trackPageView } = sharedLib;
   const { isSupportedInquirePath, isLoginPage } = identification;
   const RETRY_LIMIT = 40;
   const RETRY_DELAY_MS = 250;
-  const LAYERED_FRAMESET_COLUMNS = "*,0";
-  const CLASSIC_FRAMESET_COLUMNS = "324,*";
   const FRAMESET_ROWS = "0,*";
   const LOADING_SPRITE_TIMEOUT_MS = 8000;
   const SIDEBAR_VARIANT_STORAGE_KEY = "ccxp-lite-sidebar-variant";
@@ -33,10 +31,7 @@
   });
   const loadingState = initializeLoadingSprite(document);
   sharedLib.addCleanupTask(() => {
-    if (loadingState) {
-      loadingState.released = true;
-      releaseLoadingSprite(document);
-    }
+    finishLoading();
     // Clear frame markers so the new version can re-attach.
     const frames = findFrames();
     for (const frame of [frames.nav, frames.main, frames.top]) {
@@ -46,53 +41,121 @@
     }
   });
   function attachAndApply() {
+    if (isNativeSurface(document)) {
+      finishLoading();
+      return;
+    }
     const loginSurface = isLoginPage(document);
     if (loginSurface && login) {
       login.preloadCaptcha(document);
       login.simplifyLoginPage(document, {
         retry,
-        onReady: markStandaloneReady,
+        onReady: finishLoading,
       });
       return;
     }
     const frames = findFrames();
     if (!frames.nav || !frames.main) {
-      if (document.body instanceof HTMLBodyElement) {
-        if (!isDocumentComplete(document)) {
-          retry();
-          return;
-        }
-        simplifyMainDocument(document);
-        markStandaloneReady();
+      if (!isDocumentComplete(document)) {
+        retry();
         return;
       }
-      retry();
+      if (document.body instanceof HTMLBodyElement && !isSupportedInquirePath(document)) {
+        simplifyMainDocument(document);
+      }
+      finishLoading();
       return;
     }
     if (!sidebar) {
-      retry();
+      finishLoading();
       return;
     }
     const sidebarLib = sidebar;
     const navFrame = frames.nav;
     const mainFrame = frames.main;
-    applyFramesetLayout();
-    attachFrameListener(navFrame, "nav", () => {
-      sidebarLib.simplifySidebar(navFrame, retry);
-      updateLoadingStateForNav(navFrame);
-      markMainReady();
-    });
+    const columns = navFrame.parentElement;
+    if (
+      !columns ||
+      !columns.matches("frameset[cols]") ||
+      mainFrame.parentElement !== columns ||
+      columns.children.length !== 2 ||
+      columns.firstElementChild !== navFrame
+    ) {
+      finishLoading();
+      return;
+    }
+    if (navFrame.dataset.ccxpLiteListenerAttached === "true") {
+      return;
+    }
+    const rows = frames.top?.parentElement;
+    const originalRows = rows?.getAttribute("rows") ?? undefined;
+    const originalColumns = columns.getAttribute("cols");
+    const resizable = [navFrame, mainFrame].filter((frame) => !frame.hasAttribute("noresize"));
+    let applied = false;
+    const syncShell = () => {
+      const nav = navFrame.contentDocument;
+      const header = frames.top?.contentDocument;
+      if ((nav && !isDocumentComplete(nav)) || (header && !isDocumentComplete(header))) {
+        return;
+      }
+      // Never collapse a new header or replace a native navigation surface.
+      const legacyHeader = Boolean(
+        (!frames.top && columns.parentElement?.matches("frameset[rows]") !== true) ||
+        (rows === columns.parentElement &&
+          rows &&
+          rows.firstElementChild === frames.top &&
+          rows.children.length === 2 &&
+          header &&
+          !isNativeSurface(header) &&
+          header.querySelector("body > table #idle") &&
+          !header.querySelector("header, nav, main")),
+      );
+      const navBody = nav?.querySelector("body");
+      const legacyNav =
+        nav !== null && navBody !== null && navBody !== undefined && !isNativeSurface(nav);
+      if (
+        legacyHeader &&
+        legacyNav &&
+        (navBody.dataset.ccxpLiteSidebarApplied === "true" ||
+          !nav.querySelector("nav, main, [role=navigation]"))
+      ) {
+        sidebarLib.simplifySidebar(navFrame, retry);
+      }
+      if (legacyNav && legacyHeader && navBody.dataset.ccxpLiteSidebarApplied === "true") {
+        if (originalRows !== undefined) {
+          rows?.setAttribute("rows", FRAMESET_ROWS);
+        }
+        applied = true;
+      } else if (applied) {
+        if (originalRows !== undefined) {
+          rows?.setAttribute("rows", originalRows);
+        }
+        if (originalColumns !== null) {
+          columns.setAttribute("cols", originalColumns);
+        }
+        for (const frame of resizable) {
+          frame.removeAttribute("noresize");
+        }
+        applied = false;
+      }
+      if (applied || isDocumentComplete(document)) {
+        finishLoading();
+      }
+    };
+    attachFrameListener(navFrame, "nav", syncShell);
+    if (frames.top) {
+      attachFrameListener(frames.top, "top", syncShell);
+    }
     attachFrameListener(mainFrame, "main", () => {
       simplifyMainFrame(mainFrame);
-      sidebarLib.simplifySidebar(navFrame, retry);
+      syncShell();
     });
-    if (frames.top) {
-      removeHeader(frames.top);
-    }
-    sidebarLib.simplifySidebar(navFrame, retry);
+    document.defaultView?.addEventListener("load", syncShell, { once: true });
+    sharedLib.addCleanupTask(() => {
+      document.defaultView?.removeEventListener("load", syncShell);
+    });
+    syncShell();
     simplifyMainFrame(mainFrame);
-    updateLoadingStateForNav(navFrame);
-    markMainReady();
   }
 
   function initializeLoadingSprite(targetDocument: Document) {
@@ -103,67 +166,17 @@
       return undefined;
     }
     ensureLoadingSprite(targetDocument);
-    const state: {
-      navReady: boolean;
-      mainReady: boolean;
-      timerId: number | undefined;
-      released: boolean;
-    } = {
-      navReady: false,
-      mainReady: false,
-      timerId: undefined,
+    return {
+      timerId: globalThis.setTimeout(finishLoading, LOADING_SPRITE_TIMEOUT_MS, undefined),
       released: false,
     };
-    state.timerId = globalThis.setTimeout(
-      () => {
-        releaseLoadingSprite(targetDocument);
-        state.released = true;
-      },
-      LOADING_SPRITE_TIMEOUT_MS,
-      undefined,
-    );
-    return state;
   }
 
-  function updateLoadingStateForNav(navFrame: HTMLIFrameElement | undefined) {
+  function finishLoading() {
     if (!loadingState || loadingState.released) {
       return;
     }
-    const navDocument = navFrame?.contentDocument;
-    const navBody = navDocument?.querySelector("body");
-    if (navBody?.dataset.ccxpLiteSidebarApplied === "true") {
-      loadingState.navReady = true;
-    }
-    tryReleaseLoadingSprite();
-  }
-
-  function markMainReady() {
-    if (!loadingState || loadingState.released) {
-      return;
-    }
-    loadingState.mainReady = true;
-    tryReleaseLoadingSprite();
-  }
-
-  function markStandaloneReady() {
-    if (!loadingState || loadingState.released) {
-      return;
-    }
-    loadingState.navReady = true;
-    loadingState.mainReady = true;
-    tryReleaseLoadingSprite();
-  }
-
-  function tryReleaseLoadingSprite() {
-    if (!loadingState || loadingState.released) {
-      return;
-    }
-    if (!loadingState.navReady || !loadingState.mainReady) {
-      return;
-    }
-    if (loadingState.timerId !== undefined) {
-      globalThis.clearTimeout(loadingState.timerId);
-    }
+    globalThis.clearTimeout(loadingState.timerId);
     loadingState.released = true;
     releaseLoadingSprite(document);
   }
@@ -173,12 +186,9 @@
     const top = frameCandidates.find((frame) => {
       const src = (frame.getAttribute("src") ?? "").toLowerCase();
       const name = (frame.getAttribute("name") ?? "").toLowerCase();
-      return src.includes("top.php") || src.includes("top.html") || name === "top";
+      return /(?:^|\/)top(?:_eng)?\.(?:php|html)(?:[#?]|$)/i.test(src) || name === "top";
     });
-    const navBySource = frameCandidates.find((frame) => {
-      const src = (frame.getAttribute("src") ?? "").toLowerCase();
-      return src.includes("in_inq_stu.php") || src.includes("in_inq_stu.html");
-    });
+
     const main = frameCandidates.find((frame) => {
       const name = (frame.getAttribute("name") ?? "").toLowerCase();
       return name === "main";
@@ -187,14 +197,17 @@
       const name = (frame.getAttribute("name") ?? "").toLowerCase();
       return name === "nav" || name === "menu" || name === "left" || name === "list";
     });
-    const navFallback = frameCandidates.find((frame) => frame !== top && frame !== main);
-    const nav = navBySource ?? navByName ?? navFallback;
+    const nav =
+      navByName ??
+      frameCandidates.find((frame) =>
+        /(?:^|\/)in_inq_\w+\.(?:php|html)(?:[#?]|$)/i.test(frame.getAttribute("src") ?? ""),
+      );
     return { top, nav, main };
   }
 
   function attachFrameListener(
     frame: HTMLIFrameElement,
-    scope: "main" | "nav",
+    scope: "main" | "nav" | "top",
     callback: () => void,
   ) {
     if (frame.dataset.ccxpLiteListenerAttached === "true") {
@@ -244,25 +257,6 @@
     globalThis.setTimeout(attachAndApply, RETRY_DELAY_MS, undefined);
   }
 
-  function applyFramesetLayout() {
-    const topFrameset = document.querySelector("frameset[rows]");
-    const innerFrameset = document.querySelector("frameset[cols]");
-    if (topFrameset) {
-      topFrameset.setAttribute("rows", FRAMESET_ROWS);
-    }
-    if (innerFrameset) {
-      const state = namespace.sidebarState?.getSidebarUiState(document);
-      if (state && namespace.sidebarUi) {
-        namespace.sidebarUi.syncTopLevelFramesetLayout(
-          state.sidebarVariant,
-          state.sidebarCollapsed && !state.sidebarPreview,
-        );
-      } else {
-        innerFrameset.setAttribute("cols", getFramesetColumnsForVariant(readSidebarVariant()));
-      }
-    }
-  }
-
   function readSidebarVariant() {
     try {
       const storedValue = globalThis.localStorage.getItem(SIDEBAR_VARIANT_STORAGE_KEY);
@@ -270,30 +264,6 @@
     } catch {
       return "classic";
     }
-  }
-
-  function getFramesetColumnsForVariant(variant: string) {
-    return variant === "classic" ? CLASSIC_FRAMESET_COLUMNS : LAYERED_FRAMESET_COLUMNS;
-  }
-
-  function removeHeader(topFrame: HTMLIFrameElement) {
-    const topDocument = topFrame.contentDocument;
-    if (!topDocument) {
-      retry();
-      return;
-    }
-    const topBody = ensureDocumentBody(topDocument);
-    if (!topBody) {
-      retry();
-      return;
-    }
-    if (topBody.dataset.ccxpLiteHeaderRemoved === "true") {
-      return;
-    }
-    // Keep the host idle label available to its timer and the sidebar clock bridge.
-    topDocument.documentElement.style.display = "none";
-    topBody.dataset.ccxpLiteHeaderRemoved = "true";
-    topFrame.setAttribute("scrolling", "no");
   }
 
   function simplifyMainFrame(mainFrame: HTMLIFrameElement | undefined) {
@@ -305,6 +275,13 @@
   }
 
   function simplifyMainDocument(mainDocument: Document) {
+    if (
+      !isDocumentComplete(mainDocument) ||
+      !isLegacyMainDocument(mainDocument) ||
+      mainDocument.body.classList.contains(TOKENS.mainClass)
+    ) {
+      return;
+    }
     namespace.simplifyServiceNotices?.(mainDocument, () => findFrames().nav, readSidebarVariant);
     prepareLegacySurface(mainDocument, "main");
     const mainBody = mainDocument.body;

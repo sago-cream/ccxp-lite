@@ -1,4 +1,7 @@
 (function injectCcxpLitePe14dPageScript() {
+  if (globalThis.CCXP_LITE?.isLegacyPePage?.(document) === false) {
+    return;
+  }
   // Transport responses must remain raw until imported into the visible document.
   if (window.name.startsWith("ccxp-lite-pe14d-")) {
     return;

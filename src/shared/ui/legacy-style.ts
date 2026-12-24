@@ -97,6 +97,36 @@
     cleanLegacyAttributes(rootNode);
   }
 
+  const { isNativeSurface } = namespace;
+  if (!isNativeSurface) {
+    return;
+  }
+
+  const isLegacyMainDocument = (doc: Document) => {
+    const body = doc.querySelector("body");
+    if (!body || isNativeSurface(doc) || body.querySelector("main, [role=main]")) {
+      return false;
+    }
+    const legacyPe = namespace.isLegacyPePage?.(doc);
+    if (legacyPe !== undefined) {
+      return legacyPe;
+    }
+    if (/\/ccxp\/inquire\/xp03_m\.htm$/i.test(doc.location.pathname)) {
+      return (
+        Boolean(body.querySelector(":scope > table .td_item")) &&
+        !body.querySelector("[role=search], input[type=search]")
+      );
+    }
+    // The closed evaluation period is a plain bilingual message with a line break.
+    if (body.querySelector(":scope > br") && !body.querySelector(":scope > :not(br)")) {
+      return /\/jhb23001\.php$/i.test(doc.location.pathname);
+    }
+    return (
+      body.matches("[background], [bgcolor]") ||
+      Boolean(body.querySelector(":scope > table[width], form > table"))
+    );
+  };
+
   function prepareLegacySurface(
     targetDocument: Document,
     scope: string,
@@ -134,5 +164,10 @@
     }
   }
 
-  namespace.uiLegacyStyle = { adaptLegacyStyles, prepareLegacySurface };
+  namespace.uiLegacyStyle = {
+    adaptLegacyStyles,
+    isLegacyMainDocument,
+    isNativeSurface,
+    prepareLegacySurface,
+  };
 })(globalThis);

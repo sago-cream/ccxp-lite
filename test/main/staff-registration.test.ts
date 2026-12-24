@@ -19,12 +19,12 @@ function setup() {
 }
 
 describe("Staff registration cleanup", () => {
-  test("releases the startup mask when the expected form is absent", () => {
+  test("leaves the page untouched when the expected form is absent", () => {
     const window = setup();
     const document = window.document as unknown as Document;
     document.querySelector("#smart-form")?.remove();
-    loadModules(window, ["src/staff-registration/content.ts"]);
-    expect(document.documentElement.dataset.ccxpRegistrationReady).toBe("true");
+    loadModules(window, ["src/shared/page-ownership.ts", "src/staff-registration/content.ts"]);
+    expect(document.documentElement.dataset.ccxpRegistrationReady).toBeUndefined();
   });
 
   test("preserves form controls, consent, values, records, and original navigation handlers", () => {
@@ -37,7 +37,7 @@ describe("Staff registration cleanup", () => {
     notice?.addEventListener("click", () => {
       clicks++;
     });
-    loadModules(window, ["src/staff-registration/content.ts"]);
+    loadModules(window, ["src/shared/page-ownership.ts", "src/staff-registration/content.ts"]);
     expect(document.documentElement.dataset.ccxpRegistrationReady).toBe("true");
     expect([...document.querySelectorAll("#smart-form input, #smart-form button")]).toEqual(
       controls,
@@ -63,7 +63,7 @@ describe("Staff registration cleanup", () => {
   test("switches presentation labels and restores the preference without duplicate UI", () => {
     const window = setup();
     const document = window.document as unknown as Document;
-    loadModules(window, ["src/staff-registration/content.ts"]);
+    loadModules(window, ["src/shared/page-ownership.ts", "src/staff-registration/content.ts"]);
     expect(document.querySelector("h1")?.textContent).toBe("\u52A9\u7406\u767B\u9304\u7CFB\u7D71");
     expect(document.querySelector("#smart-form")?.textContent).not.toContain(
       "I have read all the rules",
@@ -83,7 +83,7 @@ describe("Staff registration cleanup", () => {
       "Mission program number",
     );
     expect(window.sessionStorage.getItem("ccxp-lite-staff-registration-english")).toBe("true");
-    loadModules(window, ["src/staff-registration/content.ts"]);
+    loadModules(window, ["src/shared/page-ownership.ts", "src/staff-registration/content.ts"]);
     expect(document.querySelectorAll(".ccxp-registration-header")).toHaveLength(1);
     expect(document.querySelector("#grid td")?.textContent).toBe("Original record");
   });
@@ -92,7 +92,7 @@ describe("Staff registration cleanup", () => {
 test("collects startup reminders in the info popup and preserves unrelated alerts", async () => {
   const window = setup();
   const document = window.document as unknown as Document;
-  loadModules(window, ["src/staff-registration/content.ts"]);
+  loadModules(window, ["src/shared/page-ownership.ts", "src/staff-registration/content.ts"]);
   const toast = document.createElement("div");
   toast.className = "toast";
   toast.textContent = "\u57FA\u672C\u5DE5\u8CC7 29,500";
