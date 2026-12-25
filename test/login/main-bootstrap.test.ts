@@ -499,7 +499,14 @@ test.each([
   expect(doc.documentElement.dataset.ccxpLiteScope).toBeUndefined();
 });
 
-test("restores host frame sizing when legacy navigation becomes native", () => {
+test.each([
+  ["timer", '<table><tr><td id="idle">Timer</td></tr></table>'],
+  ["wrapped timer", '<div><table><tr><td id="idle">Timer</td></tr></table></div>'],
+  [
+    "legacy banner without a timer",
+    '<table background="images/ccxp_r1_c4.png"><tr><td>Banner</td></tr></table>',
+  ],
+])("restores host frame sizing when legacy navigation becomes native (%s)", (variant, markup) => {
   const { window } = createTestWindow(
     undefined,
     "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/select_entry.php",
@@ -511,6 +518,7 @@ test("restores host frame sizing when legacy navigation becomes native", () => {
   const header = doc.createElement("frame");
   const nav = doc.createElement("frame");
   const main = doc.createElement("frame");
+  const fallback = doc.createElement("noframes");
   /* eslint-enable @typescript-eslint/no-deprecated */
   rows.setAttribute("rows", "130,*");
   columns.setAttribute("cols", "200,*");
@@ -519,9 +527,12 @@ test("restores host frame sizing when legacy navigation becomes native", () => {
   main.setAttribute("name", "main");
   rows.append(header, columns);
   columns.append(nav, main);
+  if (variant === "timer") {
+    rows.append(fallback);
+    columns.prepend(doc.createElement("script"));
+  }
   doc.body.replaceWith(rows);
-  const topDoc = createTestWindow('<table><tr><td id="idle">Timer</td></tr></table>').window
-    .document as Document;
+  const topDoc = createTestWindow(markup).window.document as Document;
   const legacy = createTestWindow("<body>Tree</body>").window.document as Document;
   const native = createTestWindow("<nav>New navigation</nav>").window.document as Document;
   let current = native;

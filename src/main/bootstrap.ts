@@ -40,6 +40,12 @@
       }
     }
   });
+  // Scripts and noframes fallbacks do not occupy a row or column.
+  function hasFramePair(parent: Element, first: Element, second: Element) {
+    const slots = [...parent.children].filter((child) => child.matches("frame, frameset"));
+    return slots.length === 2 && slots[0] === first && slots[1] === second;
+  }
+
   function attachAndApply() {
     if (isNativeSurface(document)) {
       finishLoading();
@@ -77,9 +83,7 @@
     if (
       !columns ||
       !columns.matches("frameset[cols]") ||
-      mainFrame.parentElement !== columns ||
-      columns.children.length !== 2 ||
-      columns.firstElementChild !== navFrame
+      !hasFramePair(columns, navFrame, mainFrame)
     ) {
       finishLoading();
       return;
@@ -103,12 +107,14 @@
         (!frames.top && columns.parentElement?.matches("frameset[rows]") !== true) ||
         (rows === columns.parentElement &&
           rows &&
-          rows.firstElementChild === frames.top &&
-          rows.children.length === 2 &&
+          frames.top &&
+          hasFramePair(rows, frames.top, columns) &&
           header &&
           !isNativeSurface(header) &&
-          header.querySelector("body > table #idle") &&
-          !header.querySelector("header, nav, main")),
+          header.querySelector(
+            'table #idle, table[background$="ccxp_r1_c4.png"], table[background$="ccxp_r2.png"]',
+          ) &&
+          !header.querySelector("header, nav, main, [role=banner], [role=navigation]")),
       );
       const navBody = nav?.querySelector("body");
       const legacyNav =
