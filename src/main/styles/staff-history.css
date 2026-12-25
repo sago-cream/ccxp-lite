@@ -1,0 +1,35 @@
+/* Staff History has separate, synchronized header and body tables. Keep both
+   wide enough for its IDs, dates, and labels instead of squeezing every column
+   into the viewport. Kendo's existing scroll containers handle the overflow. */
+html[data-ccxp-lite-scope="main"] body:has(#A_HEAD):has(#B_HEAD) #grid {
+  --ccxp-lite-staff-grid-min-width: 1900px;
+}
+
+html[data-ccxp-lite-scope="main"] body:has(#A_HEAD):has(#B_HEAD) #grid_pre {
+  --ccxp-lite-staff-grid-min-width: 2500px;
+}
+
+html[data-ccxp-lite-scope="main"]
+  body:has(#A_HEAD):has(#B_HEAD)
+  :is(#grid, #grid_pre)
+  > .k-grid-header
+  > .k-grid-header-wrap
+  > table,
+html[data-ccxp-lite-scope="main"]
+  body:has(#A_HEAD):has(#B_HEAD)
+  :is(#grid, #grid_pre)
+  > .k-grid-content
+  > table {
+  min-width: var(--ccxp-lite-staff-grid-min-width);
+}
+
+/* The host hover rule sets white text while its .hhh cells stay white. */
+html[data-ccxp-lite-scope="main"]
+  body:has(#A_HEAD):has(#B_HEAD)
+  :is(#grid, #grid_pre)
+  tbody
+  > tr:is(:hover, .k-state-hover, .k-state-selected)
+  > td {
+  background-color: var(--ccxp-lite-surface-muted, #f5f7f9) !important;
+  color: var(--ccxp-lite-type-body-color, #111827) !important;
+}
