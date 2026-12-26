@@ -1156,9 +1156,7 @@ async function main() {
   assertExtension(headExtensionDir);
   prepareOutputDirectory(outputDir);
 
-  const base = await captureRevision(
-    "base",
-    baseExtensionDir,
+  const captureOptions = [
     outputDir,
     values["work-log-only"],
     values["record-video"],
@@ -1173,25 +1171,9 @@ async function main() {
     values["ui-review-only"],
     values["review-locale"],
     values["expect-p2-navigation-change"],
-  );
-  const head = await captureRevision(
-    "head",
-    headExtensionDir,
-    outputDir,
-    values["work-log-only"],
-    values["record-video"],
-    values["expect-search-results-change"],
-    values["expect-support-links-change"],
-    values["expect-sidebar-collapse-change"],
-    values["expect-sidebar-resize-change"],
-    values["expect-captcha-refresh"],
-    values["expect-mode-picker-change"],
-    values["expect-login-icons-change"],
-    values["expect-menu-layout-change"],
-    values["ui-review-only"],
-    values["review-locale"],
-    values["expect-p2-navigation-change"],
-  );
+  ] as const;
+  const base = await captureRevision("base", baseExtensionDir, ...captureOptions);
+  const head = await captureRevision("head", headExtensionDir, ...captureOptions);
   if (values["expect-support-links-change"]) {
     // Captures above validate the profile links; the browser test covers keyboard/dismissal.
     assert.ok(existsSync(path.join(outputDir, "head", "profile-classic.png")));
