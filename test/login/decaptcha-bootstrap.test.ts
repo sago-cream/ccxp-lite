@@ -21,11 +21,12 @@ test.each(
     loadModules(
       window,
       scripts
-        .filter((file) => file.endsWith("/decaptcha.js"))
+        .filter((file) => /\/decaptcha(?:\.model)?\.js$/.test(file))
         .map((file) => `src/${file.replace(/\.js$/, ".ts")}`),
     );
     for (const [file, property] of predictors) {
       if (scripts.includes(file)) {
+        expect(window.CCXP_LITE[`${property}Model`]).toBeDefined();
         expect(window.CCXP_LITE[property]?.predictDigits).toBeTypeOf("function");
       }
     }
