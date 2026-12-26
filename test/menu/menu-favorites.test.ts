@@ -162,6 +162,27 @@ describe("sidebar favorites", () => {
     addListener.mockRestore();
   });
 
+  test("checks all same-label candidates and refreshes matches after toggles", async () => {
+    const { window } = createTestWindow();
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites, "sidebarFavorites");
+    const route = { label: "My Grades", target: "main" };
+    const link = { ...route, label: "My   Grades", id: "other-id", href: "/grades" };
+    storeFavoriteIds(window, api, [
+      api.createLinkId({ ...route, href: "/history" }),
+      api.createLinkId({ ...route, href: link.href }),
+      "legacy-id",
+    ]);
+    await initializeFavorites(api);
+
+    expect(api.isFavoriteLink(link)).toBe(true);
+    expect(api.isFavoriteLink({ ...link, href: "/missing" })).toBe(false);
+    api.toggleFavoriteLink(link);
+    expect(api.isFavoriteLink(link)).toBe(false);
+    expect(api.isFavoriteLink({ ...link, href: "/history" })).toBe(true);
+    expect(api.isFavoriteLink({ ...link, legacyId: "legacy-id" })).toBe(true);
+  });
+
   test("matches versioned favorites even when menu depth changes", async () => {
     const { window } = createTestWindow();
     loadModules(window, menuModulePaths);
