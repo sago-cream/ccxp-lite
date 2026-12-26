@@ -76,8 +76,9 @@
           continue;
         }
         seen.add(candidate);
-        if (courseIds.length < COURSE_LIMIT) {
-          courseIds.push(candidate);
+        courseIds.push(candidate);
+        if (courseIds.length === COURSE_LIMIT) {
+          break;
         }
       }
     }
