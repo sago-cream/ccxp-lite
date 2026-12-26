@@ -233,14 +233,43 @@
     return normalizedParentSegments;
   }
 
+  // Compatibility matches require equal labels. Replacing the ID set invalidates the index.
+  const idsByLabel = new WeakMap<ReadonlySet<string>, Map<string, string[]>>();
+  function favoriteCandidates(label: string): readonly string[] {
+    const { ids } = favoriteState;
+    if (ids.size === 0) {
+      return [];
+    }
+    let index = idsByLabel.get(ids);
+    if (!index) {
+      index = new Map<string, string[]>();
+      for (const id of ids) {
+        const parsed = parseVersionedFavoriteId(id);
+        if (parsed) {
+          const bucket = index.get(parsed.label);
+          if (bucket) {
+            bucket.push(id);
+          } else {
+            index.set(parsed.label, [id]);
+          }
+        }
+      }
+      idsByLabel.set(ids, index);
+    }
+    return index.get(normalizeFavoriteText(label)) ?? [];
+  }
+
   function isFavoriteLink(linkItem: CcxpLiteSidebarLinkItem | undefined) {
     if (!linkItem) {
       return false;
     }
-    if (favoriteState.ids.has(linkItem.id)) {
+    if (
+      favoriteState.ids.has(linkItem.id) ||
+      (linkItem.legacyId !== undefined && favoriteState.ids.has(linkItem.legacyId))
+    ) {
       return true;
     }
-    for (const id of favoriteState.ids) {
+    for (const id of favoriteCandidates(linkItem.label)) {
       if (isFavoriteIdMatch(linkItem, id)) {
         return true;
       }
@@ -255,7 +284,7 @@
     if (blockItem.favoriteId !== undefined && favoriteState.ids.has(blockItem.favoriteId)) {
       return true;
     }
-    for (const id of favoriteState.ids) {
+    for (const id of favoriteCandidates(blockItem.label)) {
       if (isFavoriteBlockIdMatch(blockItem, id)) {
         return true;
       }
