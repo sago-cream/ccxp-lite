@@ -135,14 +135,7 @@
       }
     }
     root.children.push(...collectRenderedLeafNodes(root, navDocument));
-    return root.children.length > 0 ? canonicalizeLegacySidebarTree(root, navDocument) : undefined;
-  }
-
-  function canonicalizeLegacySidebarTree(
-    root: CcxpLiteLegacySidebarFolderNode,
-    navDocument: Document,
-  ): CcxpLiteLegacySidebarFolderNode {
-    return canonicalizeLegacyFolderNode(root, navDocument);
+    return root.children.length > 0 ? canonicalizeLegacyFolderNode(root, navDocument) : undefined;
   }
 
   function canonicalizeLegacyFolderNode(
