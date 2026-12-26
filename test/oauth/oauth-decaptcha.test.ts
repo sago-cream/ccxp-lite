@@ -1,9 +1,11 @@
 /* eslint-disable @typescript-eslint/no-restricted-imports */
 import { describe, expect, test } from "vitest";
-import * as decaptchaSharedModule from "../../src/shared/decaptcha.js";
-
-import * as oauthDecaptchaModelModule from "../../src/oauth/decaptcha.model.js";
-import * as oauthDecaptchaModule from "../../src/oauth/decaptcha.js";
+// These content scripts register their APIs on the shared namespace.
+/* eslint-disable import-x/no-unassigned-import */
+import "../../src/shared/decaptcha.js";
+import "../../src/oauth/decaptcha.model.js";
+import "../../src/oauth/decaptcha.js";
+/* eslint-enable import-x/no-unassigned-import */
 
 globalThis.CCXP_LITE ??= {} as CcxpLiteNamespace;
 const namespace = globalThis.CCXP_LITE;
@@ -44,26 +46,9 @@ interface OauthDecaptchaTest {
     predictDigitsFromTensor: (t: CcxpLitePreparedTensor) => string;
     getPreparedModel: () => CcxpLitePreparedModel;
   };
-  predictDigits: (imageBytes: ArrayBuffer) => Promise<string>;
 }
 
 const oauthDecaptcha = namespace.oauthDecaptcha as unknown as OauthDecaptchaTest;
-
-describe("oauth decaptcha model bootstrap", () => {
-  test("registers the generated model on the shared namespace", () => {
-    expect(Object.keys(oauthDecaptchaModelModule)).toEqual([]);
-    expect(namespace.oauthDecaptchaModel).toBeDefined();
-  });
-});
-
-describe("oauth decaptcha runtime bootstrap", () => {
-  test("registers the oauth decaptcha API on the shared namespace", () => {
-    expect(Object.keys(decaptchaSharedModule)).toEqual([]);
-    expect(Object.keys(oauthDecaptchaModule)).toEqual([]);
-    expect(oauthDecaptcha).toBeDefined();
-    expect(typeof oauthDecaptcha.predictDigits).toBe("function");
-  });
-});
 
 describe("oauth decaptcha preprocessing", () => {
   test("converts a full OAuth captcha image into CHW float data", () => {

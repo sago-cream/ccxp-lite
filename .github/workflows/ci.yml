@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  validation:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -26,23 +26,44 @@ jobs:
       - name: Check
         run: bun run check
 
-      - name: Install browser test runtime
-        run: ./node_modules/.bin/playwright install --with-deps chromium
-
-      - name: Test native work-log submissions
-        run: bun run test:browser
-
-      - name: Build extensions
-        run: bun run build
+      - name: Build Firefox extension
+        run: bun run build:firefox
 
       - name: Verify Firefox source archive rebuild
         run: bun run test:firefox-source
+
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Install browser test runtime
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Build Chrome extension and run browser tests
+        run: bun run test:browser
 
       - name: Build component catalog
         run: bun run storybook:build
 
       - name: Check component catalog in Chromium
         run: bun run test:design
+
+  # Preserve the existing required check for both halves of the suite.
+  check:
+    needs: [validation, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require both jobs to pass
+        run: test "${{ needs.validation.result }}" = success && test "${{ needs.browser.result }}" = success
 
   browser-parity:
     if: github.event_name == 'pull_request'

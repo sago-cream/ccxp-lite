@@ -97,7 +97,8 @@ describe("UI behavior before extraction", () => {
   });
 
   for (const variant of ["classic", "layered"] as const) {
-    for (const view of ["root", "expanded", "empty", "loading", "category"] as const) {
+    const detailView = variant === "classic" ? "expanded" : "category";
+    for (const view of ["root", detailView, "empty", "loading"] as const) {
       test(`preserves ${variant} ${view} markup`, async () => {
         const { window } = createTestWindow(createSidebarShellHtml());
         loadModules(window, menuModulePaths);

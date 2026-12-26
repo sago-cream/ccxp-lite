@@ -68,20 +68,27 @@ export function createTestWindow(
   return { window: testWindow };
 }
 
+// Reuse compiled code only. Each window still runs it in its own context.
+const scripts = new Map<string, vm.Script>();
+
 export function loadModules(window: TestWindow, modulePaths: readonly string[]): void {
   const context = vm.createContext(window as unknown as vm.Context);
   for (const modulePath of modulePaths) {
     const sourcePath = path.join(repoRoot, modulePath);
-    const source = fs.readFileSync(sourcePath, "utf8");
-    const transpiled = ts.transpileModule(source, {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2020,
-        module: ts.ModuleKind.None,
-      },
-      fileName: sourcePath,
-    }).outputText;
-
-    new vm.Script(transpiled, { filename: sourcePath }).runInContext(context);
+    let script = scripts.get(sourcePath);
+    if (!script) {
+      const source = fs.readFileSync(sourcePath, "utf8");
+      const transpiled = ts.transpileModule(source, {
+        compilerOptions: {
+          target: ts.ScriptTarget.ES2020,
+          module: ts.ModuleKind.None,
+        },
+        fileName: sourcePath,
+      }).outputText;
+      script = new vm.Script(transpiled, { filename: sourcePath });
+      scripts.set(sourcePath, script);
+    }
+    script.runInContext(context);
   }
 }
 
