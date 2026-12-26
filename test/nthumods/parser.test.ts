@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, test } from "vitest";
-import { createTestWindow, loadModules, requireValue } from "../helpers/module-loader.js";
+import { describe, expect, test, vi } from "vitest";
+import {
+  createTestWindow,
+  loadModules,
+  requireElement,
+  requireValue,
+} from "../helpers/module-loader.js";
 
 const fixturePath = path.resolve("test/browser-fixtures/course-result.html");
 
@@ -29,18 +34,33 @@ describe("NTHUMods course-result parser", () => {
 
   test("skips malformed rows, preserves order, deduplicates, and caps at 60", () => {
     const rows = Array.from(
-      { length: 62 },
+      { length: 60 },
       (_, index) => `<tr class="class3"><td>11510CS ${String(index).padStart(6, "0")}</td></tr>`,
     ).join("");
     const { window } = createTestWindow(
-      `<form><input type="hidden" name="year" value="115"><input type="hidden" name="term" value="10"><table><tbody></tbody></table><table><tbody>${rows}<tr class="class3"><td>bad</td></tr></tbody></table></form>`,
+      `<form>
+        <input type="hidden" name="year" value="115"><input type="hidden" name="term" value="10">
+        <table><tbody></tbody></table>
+        <table><tbody>
+          <tr class="class3"><td>bad</td></tr>
+          <tr class="class3"><td>11510CS 000000</td></tr>
+          ${rows}
+          <tr class="class3" id="overflow"><td>11510CS 000060</td></tr>
+          <tr class="class3"><td>11510CS 000061</td></tr>
+        </tbody></table>
+      </form>`,
     );
     loadModules(window, ["src/nthumods/parser.ts"]);
     const parser = requireValue(window.CCXP_LITE.nthuModsParser);
 
-    expect(parser.parseCourseResult(window.document).courseIds).toHaveLength(60);
-    expect(parser.parseCourseResult(window.document).courseIds[0]).toBe("11510CS 000000");
-    expect(parser.parseCourseResult(window.document).courseIds[59]).toBe("11510CS 000059");
+    const document = window.document as unknown as Document;
+    const overflow = requireElement(document.querySelector("#overflow"));
+    const nextCellLookup = vi.spyOn(overflow, "querySelector");
+    const { courseIds } = parser.parseCourseResult(window.document);
+    expect(courseIds).toHaveLength(60);
+    expect(courseIds[0]).toBe("11510CS 000000");
+    expect(courseIds[59]).toBe("11510CS 000059");
+    expect(nextCellLookup).not.toHaveBeenCalled();
     window.close();
   });
 
