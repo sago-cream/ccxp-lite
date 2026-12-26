@@ -211,32 +211,20 @@ export function publishGithub(version: string, notesPath: string): GithubArtifac
 }
 export function writeChanges(packet: Packet): Record<string, unknown> {
   const changes: Record<string, unknown> = {};
-  for (const [destination, from] of Object.entries(packet.baselines)) {
+  const baselines: Record<string, Baseline> = { ...packet.baselines };
+  if (packet.noteBaselines !== undefined) {
+    baselines.mozillaNotes = packet.noteBaselines.mozilla;
+    for (const [locale, from] of Object.entries(packet.noteBaselines.chrome ?? {})) {
+      baselines[`chromeNotes.${locale}`] = from;
+    }
+  }
+  for (const [destination, from] of Object.entries(baselines)) {
     changes[destination] = {
       ...from,
       compare: `${from.commit}..${packet.commit}`,
       commits: command("git", ["log", "--format=%h %s", `${from.commit}..${packet.commit}`]),
       diffStat: command("git", ["diff", "--stat", from.commit, packet.commit]),
     };
-  }
-  if (packet.noteBaselines !== undefined) {
-    const notes = {
-      mozillaNotes: packet.noteBaselines.mozilla,
-      ...Object.fromEntries(
-        Object.entries(packet.noteBaselines.chrome ?? {}).map(([locale, from]) => [
-          `chromeNotes.${locale}`,
-          from,
-        ]),
-      ),
-    };
-    for (const [destination, from] of Object.entries(notes)) {
-      changes[destination] = {
-        ...from,
-        compare: `${from.commit}..${packet.commit}`,
-        commits: command("git", ["log", "--format=%h %s", `${from.commit}..${packet.commit}`]),
-        diffStat: command("git", ["diff", "--stat", from.commit, packet.commit]),
-      };
-    }
   }
   return changes;
 }
