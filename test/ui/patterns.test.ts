@@ -97,35 +97,43 @@ describe("UI behavior before extraction", () => {
   });
 
   for (const variant of ["classic", "layered"] as const) {
+    const render = async (view: "root" | "expanded" | "category" | "empty" | "loading") => {
+      const { window } = createTestWindow(createSidebarShellHtml());
+      loadModules(window, menuModulePaths);
+      const document = window.document as Document;
+      const state = requireValue(window.CCXP_LITE.sidebarState).getSidebarUiState(document);
+      const favorites = requireValue(window.CCXP_LITE.sidebarFavorites);
+      const model = createSidebarModel();
+      state.sidebarVariant = variant;
+      if (view !== "loading") {
+        await new Promise<void>((resolve) => {
+          favorites.initializeFavorites(resolve);
+        });
+      }
+      if (view === "expanded") {
+        state.classicExpandedItemIds = model.categories.flatMap((category) => [
+          category.id,
+          ...category.blocks.map((block) => block.id),
+        ]);
+      }
+      if (view === "empty") {
+        state.searchQuery = "not-a-real-course";
+      }
+      if (view === "category") {
+        state.currentCategoryId = model.categories[0].id;
+      }
+      requireValue(window.CCXP_LITE.sidebarUi).renderSidebar(document, document, model);
+      return stableMarkup(document.body);
+    };
     const detailView = variant === "classic" ? "expanded" : "category";
     for (const view of ["root", detailView, "empty", "loading"] as const) {
       test(`preserves ${variant} ${view} markup`, async () => {
-        const { window } = createTestWindow(createSidebarShellHtml());
-        loadModules(window, menuModulePaths);
-        const document = window.document as Document;
-        const state = requireValue(window.CCXP_LITE.sidebarState).getSidebarUiState(document);
-        const favorites = requireValue(window.CCXP_LITE.sidebarFavorites);
-        const model = createSidebarModel();
-        state.sidebarVariant = variant;
-        if (view !== "loading") {
-          await new Promise<void>((resolve) => {
-            favorites.initializeFavorites(resolve);
-          });
+        const markup = await render(view);
+        expect(markup).toMatchSnapshot();
+        if (view === "root") {
+          const inactiveView = variant === "classic" ? "category" : "expanded";
+          expect(await render(inactiveView)).toBe(markup);
         }
-        if (view === "expanded") {
-          state.classicExpandedItemIds = model.categories.flatMap((category) => [
-            category.id,
-            ...category.blocks.map((block) => block.id),
-          ]);
-        }
-        if (view === "empty") {
-          state.searchQuery = "not-a-real-course";
-        }
-        if (view === "category") {
-          state.currentCategoryId = model.categories[0].id;
-        }
-        requireValue(window.CCXP_LITE.sidebarUi).renderSidebar(document, document, model);
-        expect(stableMarkup(document.body)).toMatchSnapshot();
       });
     }
   }
