@@ -1,7 +1,17 @@
 import fs from "node:fs";
+import type { Browser } from "playwright";
 import { chromium } from "playwright";
 import ts from "typescript";
-import { expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
+
+let browser: Browser;
+
+beforeAll(async () => {
+  browser = await chromium.launch({ headless: true });
+  return async () => {
+    await browser.close();
+  };
+});
 
 const source = [
   ".build/design/tokens.js",
@@ -94,9 +104,8 @@ ${success ? "alert('Add successfully!');" : ""}
 }
 
 test("switches date modes without changing native values and validates the shared time", async () => {
-  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const posts: string[] = [];
     await page.route("**/*", async (route) => {
       const body = route.request().postData();
@@ -142,14 +151,13 @@ test("switches date modes without changing native values and validates the share
     await page.waitForLoadState();
     expect(posts).toHaveLength(1);
   } finally {
-    await browser.close();
+    await page.close();
   }
 }, 20_000);
 
 test("submits sequential native Big5 forms with fresh date tasks and guards completed entries", async () => {
-  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
   try {
-    const page = await browser.newPage();
     page.setDefaultTimeout(4000);
     const posts: string[] = [];
     await page.route("**/*", async (route) => {
@@ -221,16 +229,15 @@ test("submits sequential native Big5 forms with fresh date tasks and guards comp
     );
     expect(posts).toHaveLength(4);
   } finally {
-    await browser.close();
+    await page.close();
   }
 }, 20_000);
 
 test.each(["reject", "uncertain", "stop"] as const)(
   "stops safely on %s without submitting the following date",
   async (mode) => {
-    const browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
     try {
-      const page = await browser.newPage();
       page.setDefaultTimeout(5000);
       const posts: string[] = [];
       await page.route("**/*", async (route) => {
@@ -279,16 +286,15 @@ test.each(["reject", "uncertain", "stop"] as const)(
       expect(journal).toContain({ reject: "{}", stop: "done", uncertain: "pending" }[mode]);
       expect(await page.locator('[name="I_TASK_NOTE"]').isEnabled()).toBe(true);
     } finally {
-      await browser.close();
+      await page.close();
     }
   },
   20_000,
 );
 
 test("rejects unsupported Big5 characters before submitting", async () => {
-  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
   try {
-    const page = await browser.newPage();
     await page.route("**/*", async (route) => {
       await route.fulfill({ contentType: "text/html", body: fixture() });
     });
@@ -299,14 +305,13 @@ test("rejects unsupported Big5 characters before submitting", async () => {
     await page.getByRole("button", { name: "Add", exact: true }).click();
     expect(await page.getByRole("status").textContent()).toContain("Big5");
   } finally {
-    await browser.close();
+    await page.close();
   }
 }, 20_000);
 
 test("waits for host parsing before grouping and copying date controls", async () => {
-  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
   try {
-    const page = await browser.newPage();
     await page.route("**/*", async (route) => {
       await route.fulfill({
         contentType: "text/html",
@@ -322,14 +327,13 @@ test("waits for host parsing before grouping and copying date controls", async (
       "2026-09-10",
     );
   } finally {
-    await browser.close();
+    await page.close();
   }
 }, 20_000);
 
 test("does not create another date picker during a transient panel detach", async () => {
-  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
   try {
-    const page = await browser.newPage();
     await page.route("**/*", async (route) => {
       await route.fulfill({ contentType: "text/html", body: fixture() });
     });
@@ -374,14 +378,13 @@ test("does not create another date picker during a transient panel detach", asyn
     expect(await page.locator("#ccxp-lite-batch input[type=date]").count()).toBe(2);
     expect(await page.locator("#ccxp-lite-batch select").count()).toBe(3);
   } finally {
-    await browser.close();
+    await page.close();
   }
 }, 20_000);
 
 test("syncs native search dates to the legacy query fields", async () => {
-  const browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage();
   try {
-    const page = await browser.newPage();
     await page.route("**/*", async (route) => {
       await route.fulfill({ contentType: "text/html", body: fixture() });
     });
@@ -402,6 +405,6 @@ test("syncs native search dates to the legacy query fields", async () => {
     expect(await page.locator('[name="Q_TASK_Z_DT_Day"]').inputValue()).toBe("20");
     expect(await page.locator("#queForm .ccxp-lite-native-date-source:visible").count()).toBe(0);
   } finally {
-    await browser.close();
+    await page.close();
   }
 }, 20_000);
