@@ -183,6 +183,27 @@ describe("sidebar favorites", () => {
     expect(api.isFavoriteLink({ ...link, legacyId: "legacy-id" })).toBe(true);
   });
 
+  test("matches saved decomposed labels across Unicode spaces when a route changes", async () => {
+    const { window } = createTestWindow();
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites, "sidebarFavorites");
+    const route = {
+      label: "Cafe\u0301 Services",
+      target: "main",
+      clickLinkArgs: { name: "services", url: "/services" },
+    };
+    const savedId = api.createLinkId({ ...route, href: "/old" });
+    const current = { ...route, label: "Cafe\u0301\u3000Services", href: "/new" };
+    const link = { ...current, id: api.createLinkId(current) };
+    storeFavoriteIds(window, api, [savedId]);
+    await initializeFavorites(api);
+
+    expect(link.id).not.toBe(savedId);
+    expect(api.isFavoriteLink(link)).toBe(true);
+    api.toggleFavoriteLink(link);
+    expect(api.isFavoriteLink(link)).toBe(false);
+  });
+
   test("matches versioned favorites even when menu depth changes", async () => {
     const { window } = createTestWindow();
     loadModules(window, menuModulePaths);
