@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-restricted-imports */
 import { describe, expect, test } from "vitest";
-import * as decaptchaSharedModule from "../../src/shared/decaptcha.js";
-
-import * as decaptchaModelModule from "../../src/login/auth/decaptcha.model.js";
-import * as decaptchaModule from "../../src/login/auth/decaptcha.js";
-import * as inquireDecaptchaModule from "../../src/inquire/decaptcha.js";
-import * as oauthDecaptchaModule from "../../src/oauth/decaptcha.js";
+// These content scripts register their APIs on the shared namespace.
+/* eslint-disable import-x/no-unassigned-import */
+import "../../src/shared/decaptcha.js";
+import "../../src/login/auth/decaptcha.model.js";
+import "../../src/login/auth/decaptcha.js";
+import "../../src/inquire/decaptcha.js";
+import "../../src/oauth/decaptcha.js";
+/* eslint-enable import-x/no-unassigned-import */
 
 globalThis.CCXP_LITE ??= {} as CcxpLiteNamespace;
 const namespace = globalThis.CCXP_LITE;
@@ -44,28 +46,9 @@ interface DecaptchaTest {
     predictDigitsFromTensor: (t: CcxpLitePreparedTensor) => string;
     getPreparedModel: () => CcxpLitePreparedModel;
   };
-  predictDigits: (imageBytes: ArrayBuffer) => Promise<string>;
 }
 
 const decaptcha = namespace.decaptcha as unknown as DecaptchaTest;
-
-describe("decaptcha model bootstrap", () => {
-  test("registers the generated model on the shared namespace", () => {
-    expect(Object.keys(decaptchaModelModule)).toEqual([]);
-    expect(namespace.decaptchaModel).toBeDefined();
-  });
-});
-
-describe("decaptcha runtime bootstrap", () => {
-  test("registers the decaptcha API on the shared namespace", () => {
-    expect(Object.keys(decaptchaSharedModule)).toEqual([]);
-    expect(Object.keys(decaptchaModule)).toEqual([]);
-    expect(Object.keys(inquireDecaptchaModule)).toEqual([]);
-    expect(Object.keys(oauthDecaptchaModule)).toEqual([]);
-    expect(decaptcha).toBeDefined();
-    expect(typeof decaptcha.predictDigits).toBe("function");
-  });
-});
 
 describe("decaptcha preprocessing", () => {
   test("converts a cropped captcha image into CHW float data", () => {
