@@ -10,6 +10,7 @@
     type: "ccxp-lite:favorites-get" | "ccxp-lite:favorites-set";
     key: string;
     value?: FavoriteStorageEnvelope;
+    migration?: boolean;
   }
 
   function isArray<T>(value: unknown): value is T[] {
@@ -144,11 +145,15 @@
       persistFavoriteEnvelope(envelope).catch(() => undefined);
     }
 
-    async function persistFavoriteEnvelope(favoriteEnvelope: Readonly<FavoriteStorageEnvelope>) {
+    async function persistFavoriteEnvelope(
+      favoriteEnvelope: Readonly<FavoriteStorageEnvelope>,
+      migration = false,
+    ) {
       await sendFavoriteStorageMessage<undefined>({
         type: "ccxp-lite:favorites-set",
         key: FAVORITES_STORAGE_KEY,
         value: favoriteEnvelope,
+        migration,
       });
     }
 
@@ -161,7 +166,7 @@
           canonicalEnvelope === undefined ||
           preferredEnvelope.updatedAt > canonicalEnvelope.updatedAt
         ) {
-          await persistFavoriteEnvelope(preferredEnvelope);
+          await persistFavoriteEnvelope(preferredEnvelope, true);
         }
         if (
           scopedEnvelope === undefined ||
@@ -174,7 +179,7 @@
       const migratedFavorites = await migrateLegacyFavorites();
       const migratedEnvelope = createFavoriteStorageEnvelope(migratedFavorites, 0);
       writeFavoriteEnvelopeToScopedStorage(migratedEnvelope);
-      await persistFavoriteEnvelope(migratedEnvelope);
+      await persistFavoriteEnvelope(migratedEnvelope, true);
       return migratedFavorites;
     }
 

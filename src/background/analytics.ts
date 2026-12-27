@@ -26,6 +26,7 @@
     type: "ccxp-lite:favorites-get" | "ccxp-lite:favorites-set";
     key: string;
     value?: FavoriteStorageEnvelope;
+    migration?: boolean;
   }
 
   let hasShownConfigWarning = false;
@@ -55,8 +56,12 @@
     if (!storageArea) {
       return undefined;
     }
-    return await new Promise<T | undefined>((resolve) => {
+    return await new Promise<T | undefined>((resolve, reject) => {
       storageArea.get([key], (result) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+          return;
+        }
         resolve(result[key] as T | undefined);
       });
     });
@@ -234,6 +239,24 @@
     >[0],
   );
 
+  // Keep the migration check and write together across tabs, independent of analytics.
+  let pendingFavoriteWrites = Promise.resolve();
+
+  async function writeFavorites(message: FavoriteStorageMessage) {
+    if (message.migration === true && message.value) {
+      const current = await getStoredValue<FavoriteStorageEnvelope>(message.key);
+      if (
+        current?.version === 1 &&
+        Object.prototype.toString.apply(current.ids) === "[object Array]" &&
+        Number.isFinite(current.updatedAt) &&
+        current.updatedAt >= message.value.updatedAt
+      ) {
+        return;
+      }
+    }
+    await setStoredValue(message.key, message.value);
+  }
+
   function favoriteMessageListener(
     message: unknown,
     _sender: chrome.runtime.MessageSender,
@@ -252,13 +275,16 @@
         });
       return true;
     }
-    setStoredValue(message.key, message.value)
+    pendingFavoriteWrites = pendingFavoriteWrites
+      .then(async () => {
+        await writeFavorites(message);
+      })
+      .catch(() => undefined);
+    pendingFavoriteWrites
       .then(() => {
         sendResponse(undefined);
       })
-      .catch(() => {
-        sendResponse(undefined);
-      });
+      .catch(() => undefined);
     return true;
   }
   chrome.runtime.onMessage.addListener(

@@ -3,12 +3,19 @@ import vm from "node:vm";
 import ts from "typescript";
 import { describe, expect, test, vi } from "vitest";
 
+import {
+  createTestWindow,
+  loadModules,
+  menuModulePaths,
+  requireValue,
+} from "../helpers/module-loader.js";
+
 function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITETEST") {
   const storage: Record<string, unknown> = {};
   type Listener = (
     message: unknown,
     sender: Readonly<object>,
-    respond: () => void,
+    respond: (value?: unknown) => void,
   ) => boolean | undefined;
   const listeners: Listener[] = [];
   const fetch = vi
@@ -59,12 +66,14 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
           params,
         },
         {},
-        resolve,
+        () => {
+          resolve();
+        },
       );
     });
     return keptAlive;
   };
-  return { dispatch, fetch, warn };
+  return { dispatch, fetch, warn, listeners, storage };
 }
 
 describe("background analytics delivery", () => {
@@ -128,4 +137,58 @@ describe("background analytics delivery", () => {
     await background.dispatch({ menu_mode: "sidebar" });
     expect(JSON.stringify(background.warn.mock.calls)).not.toContain("test-secret");
   });
+});
+
+describe("favorites startup migration", () => {
+  test.each(["addition", "removal", "first save", "no conflict", "malformed record"])(
+    "handles a delayed startup reply with %s",
+    async (action) => {
+      const { listeners, storage } = createBackground();
+      const { window } = createTestWindow();
+      loadModules(window, menuModulePaths);
+      const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+      const key = api.FAVORITES_STORAGE_KEY;
+      const oldIds = action === "removal" ? ["grades"] : [];
+      if (action !== "first save") {
+        storage[key] =
+          action === "malformed record"
+            ? { version: 1, updatedAt: 5 }
+            : { version: 1, updatedAt: 1, ids: oldIds };
+        window.localStorage.setItem(key, JSON.stringify({ version: 1, updatedAt: 2, ids: oldIds }));
+      }
+      const dispatch = (message: unknown, done: (value?: unknown) => void) => {
+        for (const listener of listeners) {
+          listener(message, {}, done);
+        }
+      };
+      const newer = { version: 1, updatedAt: 3, ids: action === "removal" ? [] : ["grades"] };
+      window.chrome.runtime.sendMessage = ((
+        message: { type: string },
+        done: (value?: unknown) => void,
+      ) => {
+        dispatch(message, (value) => {
+          if (
+            action !== "malformed record" &&
+            action !== "no conflict" &&
+            message.type === "ccxp-lite:favorites-get"
+          ) {
+            // Another tab commits its toggle before this tab receives the older reply.
+            dispatch({ type: "ccxp-lite:favorites-set", key, value: newer }, () => {
+              done(value);
+            });
+          } else {
+            done(value);
+          }
+        });
+      }) as typeof window.chrome.runtime.sendMessage;
+      await new Promise<void>((resolve) => {
+        api.initializeFavorites(resolve);
+      });
+      expect(storage[key]).toEqual(
+        action === "no conflict" || action === "malformed record"
+          ? { version: 1, updatedAt: 2, ids: oldIds }
+          : newer,
+      );
+    },
+  );
 });
