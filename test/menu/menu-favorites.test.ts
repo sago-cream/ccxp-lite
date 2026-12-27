@@ -32,10 +32,13 @@ describe("sidebar favorites", () => {
     const api = requireValue(window.CCXP_LITE.sidebarFavorites, "sidebarFavorites");
     let persistedFavorites: unknown;
     window.chrome.runtime.sendMessage = ((
-      message: { key?: string; value?: unknown },
+      message: { type: string; key: string; value?: unknown },
       done?: () => void,
     ) => {
-      persistedFavorites = message.key === api.FAVORITES_STORAGE_KEY ? message.value : undefined;
+      persistedFavorites =
+        message.type === "ccxp-lite:favorites-set" && message.key === api.FAVORITES_STORAGE_KEY
+          ? message.value
+          : undefined;
       done?.();
     }) as typeof window.chrome.runtime.sendMessage;
     const linkItem: CcxpLiteSidebarLinkItem = {
@@ -48,6 +51,7 @@ describe("sidebar favorites", () => {
 
     await initializeFavorites(api);
 
+    expect(persistedFavorites).toEqual({ version: 1, updatedAt: 1, ids: [linkItem.id] });
     expect(api.isFavoriteLink(linkItem)).toBe(true);
 
     api.toggleFavoriteLink(linkItem);
@@ -67,25 +71,18 @@ describe("sidebar favorites", () => {
       throw new Error("blocked");
     });
 
-    Object.defineProperty(window.top, "localStorage", {
-      configurable: true,
-      get() {
-        return window.localStorage;
-      },
-    });
-
-    window.chrome.storage.local.get = ((
-      _keys: readonly string[] | undefined,
-      done: (result: Readonly<Record<string, unknown>>) => void,
+    const link = { label: "Grades", href: "/grades", target: "main" };
+    const linkItem = { ...link, id: api.createLinkId(link) };
+    window.chrome.runtime.sendMessage = ((
+      message: { type: string; key: string },
+      done: (value?: unknown) => void,
     ) => {
-      done({
-        [api.FAVORITES_STORAGE_KEY]: {
-          version: 1,
-          updatedAt: 1,
-          ids: [api.createLinkId({ label: "Grades", href: "/grades", target: "main" })],
-        },
-      });
-    }) as typeof window.chrome.storage.local.get;
+      if (message.type === "ccxp-lite:favorites-get" && message.key === api.FAVORITES_STORAGE_KEY) {
+        done({ version: 1, updatedAt: 1, ids: [linkItem.id] });
+      } else {
+        done();
+      }
+    }) as typeof window.chrome.runtime.sendMessage;
 
     await new Promise<void>((resolve) => {
       api.initializeFavorites(() => {
@@ -94,10 +91,13 @@ describe("sidebar favorites", () => {
       });
     });
 
+    expect(localStorageGetItem).toHaveBeenCalledWith(api.FAVORITES_STORAGE_KEY);
     expect(api.areFavoritesLoaded()).toBe(true);
+    expect(api.isFavoriteLink(linkItem)).toBe(true);
 
     callback.mockClear();
-    api.toggleFavoriteLink({ id: "grades", label: "Grades", href: "/grades", target: "main" });
+    api.toggleFavoriteLink(linkItem);
+    expect(api.isFavoriteLink(linkItem)).toBe(false);
     expect(callback).toHaveBeenCalled();
     localStorageGetItem.mockRestore();
   });
@@ -181,6 +181,27 @@ describe("sidebar favorites", () => {
     expect(api.isFavoriteLink(link)).toBe(false);
     expect(api.isFavoriteLink({ ...link, href: "/history" })).toBe(true);
     expect(api.isFavoriteLink({ ...link, legacyId: "legacy-id" })).toBe(true);
+  });
+
+  test("matches saved decomposed labels across Unicode spaces when a route changes", async () => {
+    const { window } = createTestWindow();
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites, "sidebarFavorites");
+    const route = {
+      label: "Cafe\u0301 Services",
+      target: "main",
+      clickLinkArgs: { name: "services", url: "/services" },
+    };
+    const savedId = api.createLinkId({ ...route, href: "/old" });
+    const current = { ...route, label: "Cafe\u0301\u3000Services", href: "/new" };
+    const link = { ...current, id: api.createLinkId(current) };
+    storeFavoriteIds(window, api, [savedId]);
+    await initializeFavorites(api);
+
+    expect(link.id).not.toBe(savedId);
+    expect(api.isFavoriteLink(link)).toBe(true);
+    api.toggleFavoriteLink(link);
+    expect(api.isFavoriteLink(link)).toBe(false);
   });
 
   test("matches versioned favorites even when menu depth changes", async () => {
