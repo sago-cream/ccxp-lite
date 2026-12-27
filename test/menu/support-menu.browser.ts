@@ -3,13 +3,15 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
+import type { Page } from "playwright";
 import { expect, test } from "vitest";
 
-test("packaged headers omit ccxpLite and profile menus expose support links", async () => {
+async function withPortal(run: (page: Page) => Promise<void>, mobile = false) {
   const profile = mkdtempSync(path.join(tmpdir(), "ccxp-support-menu-"));
   const extension = path.resolve("dist/crx/unpacked");
   const context = await chromium.launchPersistentContext(profile, {
     channel: "chromium",
+    ...(mobile ? { isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } } : {}),
     headless: true,
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   });
@@ -47,6 +49,38 @@ test("packaged headers omit ccxpLite and profile menus expose support links", as
       });
     });
     const page = await context.newPage();
+    await run(page);
+  } finally {
+    await context.close();
+    rmSync(profile, { recursive: true, force: true });
+  }
+}
+
+test("phones can switch to the sidebar and restore Menu from the profile", async () => {
+  await withPortal(async (page) => {
+    await page.goto("https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/index.php");
+    await page.locator("body[data-ccxp-lite-landing-applied='true']").waitFor();
+    expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(375);
+
+    await page.goto("https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/select_entry.php");
+    const nav = page.frameLocator("frame[src*='IN_INQ_STU.php']");
+    const mode = nav.locator("#ccxp-lite-profile-mode");
+    await nav.locator(".ccxp-lite-menu-return").tap();
+    await nav.locator(".ccxp-lite-profile-trigger").tap();
+    expect(await mode.inputValue()).toBe("classic");
+    await mode.selectOption("layered");
+    expect(await page.evaluate(() => localStorage.getItem("ccxp-lite-sidebar-variant"))).toBe(
+      "layered",
+    );
+    await page.reload();
+    await nav.locator(".ccxp-lite-menu-return").waitFor();
+    expect(await mode.inputValue()).toBe("layered");
+    expect(await page.locator("frameset[cols]").getAttribute("cols")).toBe("*,0");
+  }, true);
+}, 30_000);
+
+test("packaged headers omit ccxpLite and profile menus expose support links", async () => {
+  await withPortal(async (page) => {
     await page.goto("https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/index.php");
     await page.locator("body[data-ccxp-lite-landing-applied='true']").waitFor();
     expect(
@@ -181,8 +215,5 @@ test("packaged headers omit ccxpLite and profile menus expose support links", as
     await nav.locator(".ccxp-lite-profile-trigger").click();
     await page.frameLocator('frame[name="main"]').locator(".ccxp-home-wordmark").click();
     await nav.locator("#ccxp-lite-profile-popover").waitFor({ state: "hidden" });
-  } finally {
-    await context.close();
-    rmSync(profile, { recursive: true, force: true });
-  }
+  });
 }, 30_000);

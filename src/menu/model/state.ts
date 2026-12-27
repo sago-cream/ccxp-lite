@@ -81,7 +81,10 @@
 
   function defaultVariant(): "classic" | "layered" {
     try {
-      return (globalThis.top?.innerWidth ?? globalThis.innerWidth) <= 600 ? "layered" : "classic";
+      // On phones innerWidth can still report the pre-viewport-tag width; media queries do not.
+      return (globalThis.top ?? globalThis).matchMedia("(max-width: 600px)").matches
+        ? "layered"
+        : "classic";
     } catch {
       return "classic";
     }
