@@ -121,11 +121,13 @@
       }
       favoriteState.pendingLoad = readFavoritesFromStorage()
         .then((favoriteIds) => {
-          favoriteState.ids = new Set(favoriteIds);
-          favoriteState.hasLoaded = true;
+          // A storage event or local edit can finish initialization before the read.
+          if (!favoriteState.hasLoaded) {
+            favoriteState.ids = new Set(favoriteIds);
+            favoriteState.hasLoaded = true;
+          }
         })
         .catch(() => {
-          favoriteState.ids = new Set();
           favoriteState.hasLoaded = true;
         })
         .finally(() => {
@@ -159,6 +161,9 @@
 
     async function readFavoritesFromStorage(): Promise<ReadonlySet<string>> {
       const canonicalEnvelope = await readCanonicalFavoriteEnvelope();
+      if (areFavoritesLoaded()) {
+        return favoriteState.ids;
+      }
       const scopedEnvelope = readScopedFavoriteEnvelope();
       const preferredEnvelope = pickPreferredFavoriteEnvelope(canonicalEnvelope, scopedEnvelope);
       if (preferredEnvelope) {
@@ -177,6 +182,9 @@
         return new Set(preferredEnvelope.ids.map(normalizeFavoriteStorageValue).filter(Boolean));
       }
       const migratedFavorites = await migrateLegacyFavorites();
+      if (areFavoritesLoaded()) {
+        return favoriteState.ids;
+      }
       const migratedEnvelope = createFavoriteStorageEnvelope(migratedFavorites, 0);
       writeFavoriteEnvelopeToScopedStorage(migratedEnvelope);
       await persistFavoriteEnvelope(migratedEnvelope, true);

@@ -352,3 +352,39 @@ describe("sidebar favorites", () => {
     );
   });
 });
+
+test.each([true, false])(
+  "a delayed startup reply cannot undo a storage event (pinned %s)",
+  async (pinned) => {
+    const { window } = createTestWindow();
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const link = { label: "Grades", href: "/grades", target: "main" };
+    const item = { ...link, id: api.createLinkId(link) };
+    const add = vi.spyOn(window.chrome.storage.onChanged, "addListener");
+    let finish: ((value: unknown) => void) | undefined;
+    window.chrome.runtime.sendMessage = ((_message: unknown, done: (value: unknown) => void) => {
+      finish = done;
+    }) as typeof window.chrome.runtime.sendMessage;
+    const changes: boolean[] = [];
+    api.initializeFavorites(() => {
+      changes.push(api.isFavoriteLink(item));
+    });
+    const listener = requireValue(add.mock.calls[0]?.[0]);
+    listener(
+      {
+        [api.FAVORITES_STORAGE_KEY]: {
+          newValue: { version: 1, updatedAt: 2, ids: pinned ? [item.id] : [] },
+        },
+      },
+      "local",
+    );
+    requireValue(finish)({ version: 1, updatedAt: 1, ids: pinned ? [] : [item.id] });
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    expect(api.isFavoriteLink(item)).toBe(pinned);
+    expect(changes).not.toContain(!pinned);
+    expect(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY)).toBeNull();
+  },
+);
