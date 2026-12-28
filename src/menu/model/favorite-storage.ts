@@ -331,23 +331,9 @@
     }
 
     async function migrateLegacyFavorites(): Promise<ReadonlySet<string>> {
-      const scopedFavorites = readLegacyScopedFavorites();
+      const scopedFavorites = readScopedFavoriteEnvelope()?.ids ?? [];
       const legacyExtensionFavorites = await readLegacyFavoritesFromExtensionStorage();
       return new Set<string>([...scopedFavorites, ...legacyExtensionFavorites]);
-    }
-
-    function readLegacyScopedFavorites(): ReadonlySet<string> {
-      const storage = getScopedFavoriteStorage();
-      if (!storage) {
-        return new Set<string>();
-      }
-      try {
-        return readFavoriteIdsFromStorageValue(
-          JSON.parse(storage.getItem(FAVORITES_STORAGE_KEY) ?? "null") as unknown,
-        );
-      } catch {
-        return new Set<string>();
-      }
     }
 
     async function readLegacyFavoritesFromExtensionStorage(): Promise<ReadonlySet<string>> {

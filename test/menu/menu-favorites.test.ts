@@ -409,3 +409,17 @@ test.each([
     }
   },
 );
+
+test("legacy fallback retries a transient scoped read failure", async () => {
+  const { window } = createTestWindow();
+  loadModules(window, menuModulePaths);
+  const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+  const route = { label: "Grades", href: "/grades", target: "main" };
+  const item = { ...route, id: api.createLinkId(route) };
+  window.localStorage.setItem(api.FAVORITES_STORAGE_KEY, JSON.stringify([item.id]));
+  vi.spyOn(window.localStorage, "getItem").mockImplementationOnce(() => {
+    throw new Error("temporarily blocked");
+  });
+  await initializeFavorites(api);
+  expect(api.isFavoriteLink(item)).toBe(true);
+});
