@@ -582,19 +582,14 @@
         "t",
         "token",
       ]);
-      for (const key of [...url.searchParams.keys()]) {
-        if (volatileParams.has(key.toLowerCase())) {
-          url.searchParams.delete(key);
-        }
-      }
-      const sortedEntries = [...url.searchParams.entries()].toSorted(
-        ([leftKey, leftValue], [rightKey, rightValue]) => {
+      const sortedEntries = [...url.searchParams.entries()]
+        .filter(([key]) => !volatileParams.has(key.toLowerCase()))
+        .toSorted(([leftKey, leftValue], [rightKey, rightValue]) => {
           if (leftKey === rightKey) {
             return leftValue.localeCompare(rightValue);
           }
           return leftKey.localeCompare(rightKey);
-        },
-      );
+        });
       url.search = "";
       for (const [key, entryValue] of sortedEntries) {
         url.searchParams.append(key, entryValue);
