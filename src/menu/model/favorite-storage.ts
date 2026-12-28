@@ -346,7 +346,15 @@
             return;
           }
           const favoriteChange = changes[FAVORITES_STORAGE_KEY];
-          favoriteState.ids = new Set(readFavoriteIdsFromStorageValue(favoriteChange.newValue));
+          const incoming = readFavoriteEnvelopeFromStorageValue(favoriteChange.newValue);
+          if (favoriteState.pendingLoad && incoming) {
+            const scoped = readScopedFavoriteEnvelope();
+            if (scoped && scoped.updatedAt > incoming.updatedAt) {
+              // Let startup reconcile the newer local edit with extension storage.
+              return;
+            }
+          }
+          favoriteState.ids = new Set(incoming?.ids);
           favoriteState.hasLoaded = true;
           notifyFavoriteSubscribers();
         };

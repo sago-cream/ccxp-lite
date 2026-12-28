@@ -353,18 +353,35 @@ describe("sidebar favorites", () => {
   });
 });
 
-test.each([true, false])(
-  "a delayed startup reply cannot undo a storage event (pinned %s)",
-  async (pinned) => {
+test.each([
+  { pinned: true, newerLocal: false },
+  { pinned: false, newerLocal: false },
+  { pinned: false, newerLocal: true },
+])(
+  "reconciles delayed startup with pinned=$pinned and newerLocal=$newerLocal",
+  async ({ pinned, newerLocal }) => {
     const { window } = createTestWindow();
     loadModules(window, menuModulePaths);
     const api = requireValue(window.CCXP_LITE.sidebarFavorites);
     const link = { label: "Grades", href: "/grades", target: "main" };
     const item = { ...link, id: api.createLinkId(link) };
+    if (newerLocal) {
+      window.localStorage.setItem(
+        api.FAVORITES_STORAGE_KEY,
+        JSON.stringify({ version: 1, updatedAt: 3, ids: [item.id] }),
+      );
+    }
     const add = vi.spyOn(window.chrome.storage.onChanged, "addListener");
     let finish: ((value: unknown) => void) | undefined;
-    window.chrome.runtime.sendMessage = ((_message: unknown, done: (value: unknown) => void) => {
-      finish = done;
+    window.chrome.runtime.sendMessage = ((
+      message: { type: string },
+      done: (value: unknown) => void,
+    ) => {
+      if (message.type === "ccxp-lite:favorites-get") {
+        finish = done;
+      } else {
+        done(undefined);
+      }
     }) as typeof window.chrome.runtime.sendMessage;
     const changes: boolean[] = [];
     api.initializeFavorites(() => {
@@ -383,8 +400,12 @@ test.each([true, false])(
     await new Promise<void>((resolve) => {
       setImmediate(resolve, undefined);
     });
-    expect(api.isFavoriteLink(item)).toBe(pinned);
-    expect(changes).not.toContain(!pinned);
-    expect(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY)).toBeNull();
+    const expected = newerLocal || pinned;
+    expect(api.isFavoriteLink(item)).toBe(expected);
+    expect(changes).toContain(expected);
+    expect(changes).not.toContain(!expected);
+    if (!newerLocal) {
+      expect(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY)).toBeNull();
+    }
   },
 );
