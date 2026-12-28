@@ -7,90 +7,56 @@
   if (!namespace.sidebarFavorites || !namespace.uiIcons || !namespace.sidebarOverlays) {
     return;
   }
-  const { isFavoriteLink, toggleFavoriteLink, isFavoriteBlock, toggleFavoriteBlock } =
-    namespace.sidebarFavorites;
+  const {
+    confirmFavoriteRemoval,
+    isFavoriteLink,
+    toggleFavoriteLink,
+    isFavoriteBlock,
+    toggleFavoriteBlock,
+  } = namespace.sidebarFavorites;
   const { createFavoriteStarIcon } = namespace.uiIcons;
   const { showRemovePinnedDialog } = namespace.sidebarOverlays;
 
-  function createFavoriteToggle(
+  function createToggle(
     targetDocument: Document,
-    linkItem: CcxpLiteSidebarLinkItem,
+    item: CcxpLiteSidebarLinkItem | CcxpLiteSidebarBlock,
     strings: Readonly<Record<string, string>>,
     onFavoritesChange: () => void,
-  ): HTMLElement {
-    const isFavorite = isFavoriteLink(linkItem);
-    const favoriteButton = createFavoriteButton(
-      targetDocument,
-      linkItem.label,
-      isFavorite,
-      strings,
-      false,
-    );
-    favoriteButton.addEventListener("click", (event) => {
+  ) {
+    const isBlock = "links" in item;
+    const active = isBlock ? isFavoriteBlock(item) : isFavoriteLink(item);
+    const button = createFavoriteButton(targetDocument, item.label, active, strings, isBlock);
+    button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      const applyFavoriteChange = () => {
-        toggleFavoriteLink(linkItem);
-        if (typeof onFavoritesChange === "function") {
-          onFavoritesChange();
+      if (active) {
+        confirmFavoriteRemoval(
+          item,
+          showRemovePinnedDialog.bind(undefined, targetDocument, item.label, strings),
+        ).then(
+          (removed) => {
+            if (removed) {
+              onFavoritesChange();
+            }
+          },
+          () => undefined,
+        );
+        return;
+      }
+      if (isBlock) {
+        if (isFavoriteBlock(item)) {
+          return;
         }
-      };
-      if (isFavoriteLink(linkItem)) {
-        showRemovePinnedDialog(targetDocument, linkItem.label, strings).then(
-          (shouldRemove) => {
-            if (!shouldRemove) {
-              return;
-            }
-            applyFavoriteChange();
-          },
-          () => undefined,
-        );
-        return;
+        toggleFavoriteBlock(item);
+      } else {
+        if (isFavoriteLink(item)) {
+          return;
+        }
+        toggleFavoriteLink(item);
       }
-      applyFavoriteChange();
-    });
-    return favoriteButton;
-  }
-
-  function createBlockFavoriteToggle(
-    targetDocument: Document,
-    block: CcxpLiteSidebarBlock,
-    strings: Readonly<Record<string, string>>,
-    onFavoritesChange: () => void,
-  ): HTMLElement {
-    const blockIsFavorite = isFavoriteBlock(block);
-    const favoriteButton = createFavoriteButton(
-      targetDocument,
-      block.label,
-      blockIsFavorite,
-      strings,
-      true,
-    );
-    favoriteButton.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (blockIsFavorite) {
-        showRemovePinnedDialog(targetDocument, block.label, strings).then(
-          (shouldRemove) => {
-            if (!shouldRemove) {
-              return;
-            }
-            applyBlockFavoriteChange(block, onFavoritesChange);
-          },
-          () => undefined,
-        );
-        return;
-      }
-      applyBlockFavoriteChange(block, onFavoritesChange);
-    });
-    return favoriteButton;
-  }
-
-  function applyBlockFavoriteChange(block: CcxpLiteSidebarBlock, onFavoritesChange: () => void) {
-    toggleFavoriteBlock(block);
-    if (typeof onFavoritesChange === "function") {
       onFavoritesChange();
-    }
+    });
+    return button;
   }
 
   function createFavoriteButton(
@@ -120,5 +86,8 @@
     button.append(createFavoriteStarIcon(targetDocument, active));
     return button;
   }
-  namespace.sidebarFavoriteControls = { createFavoriteToggle, createBlockFavoriteToggle };
+  namespace.sidebarFavoriteControls = {
+    createFavoriteToggle: createToggle,
+    createBlockFavoriteToggle: createToggle,
+  };
 })(globalThis);
