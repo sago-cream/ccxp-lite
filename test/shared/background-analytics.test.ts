@@ -219,3 +219,65 @@ test("checks the assistant on each request without forwarding course details or 
   expect(fetch).not.toHaveBeenCalled();
   expect(storage).toEqual({});
 });
+
+describe("concurrent favorites edits", () => {
+  test.each(["both add", "remove and add", "equivalent routes", "rapid undo"])(
+    "%s without storage notifications",
+    async (scenario) => {
+      const { listeners, storage } = createBackground();
+      function openTab() {
+        const { window } = createTestWindow();
+        loadModules(window, menuModulePaths);
+        window.chrome.runtime.sendMessage = ((m: unknown, done: (response?: unknown) => void) => {
+          for (const listener of listeners) {
+            listener(structuredClone(m), {}, done);
+          }
+        }) as typeof window.chrome.runtime.sendMessage;
+        return requireValue(window.CCXP_LITE.sidebarFavorites);
+      }
+      const a = openTab();
+      const b = openTab();
+      const key = a.FAVORITES_STORAGE_KEY;
+      const link = { label: "Grades", href: "/grades", target: "main" };
+      const x = { ...link, id: a.createLinkId(link) };
+      const route =
+        scenario === "equivalent routes"
+          ? { ...link, clickLinkArgs: { name: "go", url: "/grades" } }
+          : { ...link, label: "Calendar", href: "/calendar" };
+      const y = { ...route, id: b.createLinkId(route) };
+      const updatedAt = Date.now() + 60000;
+      storage[key] = {
+        version: 1,
+        updatedAt,
+        ids: scenario === "remove and add" ? ["keep", x.id] : ["keep"],
+      };
+      for (const tab of [a, b]) {
+        await new Promise<void>((resolve) => {
+          tab.initializeFavorites(resolve);
+        });
+      }
+      a.toggleFavoriteLink(x);
+      b.toggleFavoriteLink(y);
+      if (scenario === "rapid undo") {
+        b.toggleFavoriteLink(y);
+      }
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve, undefined);
+      });
+      const expected = ["keep"];
+      if (scenario !== "remove and add") {
+        expected.push(x.id);
+      }
+      if (scenario === "both add" || scenario === "remove and add") {
+        expected.push(y.id);
+      }
+      expect(storage[key]).toEqual({ version: 1, updatedAt, ids: expected });
+      const reloaded = openTab();
+      await new Promise<void>((resolve) => {
+        reloaded.initializeFavorites(resolve);
+      });
+      expect(reloaded.isFavoriteLink(x)).toBe(scenario !== "remove and add");
+      expect(reloaded.isFavoriteLink(y)).toBe(scenario !== "rapid undo");
+    },
+  );
+});

@@ -27,6 +27,7 @@
     key: string;
     value?: FavoriteStorageEnvelope;
     migration?: boolean;
+    expectedIds?: readonly string[];
   }
 
   let hasShownConfigWarning = false;
@@ -243,6 +244,28 @@
   let pendingFavoriteWrites = Promise.resolve();
 
   async function writeFavorites(message: FavoriteStorageMessage) {
+    if (message.expectedIds && message.value) {
+      const record = await getStoredValue<FavoriteStorageEnvelope | string[]>(message.key);
+      const current =
+        isRecord(record) && record.version === 1
+          ? (record as unknown as FavoriteStorageEnvelope)
+          : undefined;
+      const ids = current?.ids ?? record ?? [];
+      if (Object.prototype.toString.apply(ids) !== "[object Array]") {
+        return;
+      }
+      const updatedAt = Math.max(
+        message.value.updatedAt,
+        current && Number.isFinite(current.updatedAt) ? current.updatedAt : 0,
+      );
+      // Compare and commit inside the same queue as startup migrations.
+      if (JSON.stringify(ids) !== JSON.stringify(message.expectedIds)) {
+        return { conflict: { version: 1, ids, updatedAt } };
+      }
+      const saved = { ...message.value, updatedAt };
+      await setStoredValue(message.key, saved);
+      return { saved };
+    }
     if (message.migration === true && message.value) {
       const current = await getStoredValue<FavoriteStorageEnvelope>(message.key);
       if (
@@ -275,15 +298,20 @@
         });
       return true;
     }
-    pendingFavoriteWrites = pendingFavoriteWrites
-      .then(async () => {
-        await writeFavorites(message);
-      })
-      .catch(() => undefined);
-    pendingFavoriteWrites
-      .then(() => {
-        sendResponse(undefined);
-      })
+    const write = pendingFavoriteWrites.then(async () => await writeFavorites(message));
+    pendingFavoriteWrites = write.then(
+      () => undefined,
+      () => undefined,
+    );
+    write
+      .then(
+        (result) => {
+          sendResponse(result);
+        },
+        () => {
+          sendResponse(undefined);
+        },
+      )
       .catch(() => undefined);
     return true;
   }
