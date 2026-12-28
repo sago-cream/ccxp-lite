@@ -245,17 +245,19 @@ describe("concurrent favorites edits", () => {
           ? { ...link, clickLinkArgs: { name: "go", url: "/grades" } }
           : { ...link, label: "Calendar", href: "/calendar" };
       const y = { ...route, id: b.createLinkId(route) };
-      const updatedAt = Date.now() + 60000;
+      const updatedAt = Date.now() + 60_000;
       storage[key] = {
         version: 1,
         updatedAt,
         ids: scenario === "remove and add" ? ["keep", x.id] : ["keep"],
       };
-      for (const tab of [a, b]) {
-        await new Promise<void>((resolve) => {
-          tab.initializeFavorites(resolve);
-        });
-      }
+      await Promise.all(
+        [a, b].map(async (tab) => {
+          await new Promise<void>((resolve) => {
+            tab.initializeFavorites(resolve);
+          });
+        }),
+      );
       a.toggleFavoriteLink(x);
       b.toggleFavoriteLink(y);
       if (scenario === "rapid undo") {

@@ -153,49 +153,63 @@
       const removed = new Set([...previous].filter((id) => !next.has(id)));
       const added = [...next].filter((id) => !previous.has(id));
 
-      async function commit() {
-        let expectedIds = [...previous];
-        let value = envelope;
-        // Retry only rejected snapshots. A lost acknowledgement never replays an edit.
-        for (let attempt = 0; attempt < 4; attempt++) {
-          const result = await sendFavoriteStorageMessage<{
-            conflict?: FavoriteStorageEnvelope;
-            saved?: FavoriteStorageEnvelope;
-          }>({
-            type: "ccxp-lite:favorites-set",
-            key: FAVORITES_STORAGE_KEY,
-            value,
-            expectedIds,
-          });
-          if (!result?.conflict) {
-            if (favoriteState.ids === next) {
-              const saved = result?.saved ?? value;
-              writeFavoriteEnvelopeToScopedStorage(saved);
-              if (value !== envelope) {
-                favoriteState.ids = new Set(
-                  saved.ids.map(normalizeFavoriteStorageValue).filter(Boolean),
-                );
-                notifyFavoriteSubscribers();
-              }
-            }
-            return;
-          }
-          expectedIds = result.conflict.ids;
-          const ids = expectedIds.filter((id) => !removed.has(normalizeFavoriteStorageValue(id)));
-          for (const addition of added) {
-            if (
-              !ids.some(
-                (id) => matchesAddition?.(normalizeFavoriteStorageValue(id)) ?? id === addition,
-              )
-            ) {
-              ids.push(addition);
-            }
-          }
-          value = { ...result.conflict, ids };
+      function reconcile(saved: FavoriteStorageEnvelope) {
+        if (favoriteState.ids !== next) {
+          return;
+        }
+        writeFavoriteEnvelopeToScopedStorage(saved);
+        const ids = new Set(saved.ids.map(normalizeFavoriteStorageValue).filter(Boolean));
+        if (ids.size !== next.size || [...next].some((id) => !ids.has(id))) {
+          favoriteState.ids = ids;
+          notifyFavoriteSubscribers();
         }
       }
 
-      const edit = pendingEdit ? pendingEdit.then(commit) : commit();
+      // Retry only rejected snapshots. A lost acknowledgement never replays an edit.
+      async function commit(
+        expectedIds: readonly string[],
+        value: FavoriteStorageEnvelope,
+        retries: number,
+      ) {
+        const result = await sendFavoriteStorageMessage<{
+          conflict?: FavoriteStorageEnvelope;
+          saved?: FavoriteStorageEnvelope;
+        }>({
+          type: "ccxp-lite:favorites-set",
+          key: FAVORITES_STORAGE_KEY,
+          value,
+          expectedIds,
+        });
+        const current = result?.conflict;
+        if (!current) {
+          reconcile(result?.saved ?? value);
+          return;
+        }
+        if (retries === 0) {
+          reconcile(current);
+          return;
+        }
+        const ids = current.ids.filter((id) => !removed.has(normalizeFavoriteStorageValue(id)));
+        for (const addition of added) {
+          if (
+            !ids.some(
+              (id) => matchesAddition?.(normalizeFavoriteStorageValue(id)) ?? id === addition,
+            )
+          ) {
+            ids.push(addition);
+          }
+        }
+        await commit(
+          current.ids,
+          { ...current, ids, updatedAt: Math.max(current.updatedAt, value.updatedAt) },
+          retries - 1,
+        );
+      }
+
+      const start = async () => {
+        await commit([...previous], envelope, 3);
+      };
+      const edit = pendingEdit ? pendingEdit.then(start) : start();
       const queued = edit
         .catch(() => undefined)
         .finally(() => {

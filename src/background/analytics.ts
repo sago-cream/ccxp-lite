@@ -245,24 +245,24 @@
 
   async function writeFavorites(message: FavoriteStorageMessage) {
     if (message.expectedIds && message.value) {
-      const record = await getStoredValue<FavoriteStorageEnvelope | string[]>(message.key);
-      const current =
-        isRecord(record) && record.version === 1
-          ? (record as unknown as FavoriteStorageEnvelope)
-          : undefined;
+      const record = await getStoredValue<unknown>(message.key);
+      const current = isRecord(record) && record.version === 1 ? record : undefined;
       const ids = current?.ids ?? record ?? [];
       if (Object.prototype.toString.apply(ids) !== "[object Array]") {
         return;
       }
-      const updatedAt = Math.max(
-        message.value.updatedAt,
-        current && Number.isFinite(current.updatedAt) ? current.updatedAt : 0,
-      );
+      const previousTime =
+        typeof current?.updatedAt === "number" && Number.isFinite(current.updatedAt)
+          ? current.updatedAt
+          : 0;
       // Compare and commit inside the same queue as startup migrations.
       if (JSON.stringify(ids) !== JSON.stringify(message.expectedIds)) {
-        return { conflict: { version: 1, ids, updatedAt } };
+        return { conflict: { version: 1, ids, updatedAt: previousTime } };
       }
-      const saved = { ...message.value, updatedAt };
+      const saved = {
+        ...message.value,
+        updatedAt: Math.max(message.value.updatedAt, previousTime),
+      };
       await setStoredValue(message.key, saved);
       return { saved };
     }
