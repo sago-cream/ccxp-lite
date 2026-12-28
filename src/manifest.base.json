@@ -221,6 +221,22 @@
     },
     {
       "matches": [
+        "https://www.ccxp.nthu.edu.tw/ccxp/COURSE/JH/7/7.1/7.1.3/JH713004.php*",
+        "https://ccxp.nthu.edu.tw/ccxp/COURSE/JH/7/7.1/7.1.3/JH713004.php*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "shared/design-tokens.js",
+        "shared/constants.js",
+        "shared/locale.js",
+        "shared/ui/library.js",
+        "course-assistant/content.js"
+      ],
+      "all_frames": true,
+      "css": ["course-assistant/content.css"]
+    },
+    {
+      "matches": [
         "https://www.ccxp.nthu.edu.tw/ccxp/COURSE/JH/7/7.2/7.2.1/JH721003.php*",
         "https://ccxp.nthu.edu.tw/ccxp/COURSE/JH/7/7.2/7.2.1/JH721003.php*"
       ],

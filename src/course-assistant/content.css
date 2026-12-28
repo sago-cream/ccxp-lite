@@ -1,0 +1,31 @@
+.ccxp-lite-course-assistant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccxp-lite-spacing-inline-sm, 8px);
+  padding: 8px var(--ccxp-lite-spacing-md, 16px);
+  background: var(--ccxp-lite-surface-muted, #f5f7f9);
+  color: var(--ccxp-lite-text-muted, #52606d);
+  font:
+    400 14px/1.5 "Noto Sans TC",
+    "Microsoft JhengHei",
+    sans-serif;
+}
+
+.ccxp-lite-course-assistant a,
+.ccxp-lite-course-assistant button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ccxp-lite-primary, #8e4e94);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ccxp-lite-course-assistant button {
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}

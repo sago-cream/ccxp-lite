@@ -22,6 +22,7 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
     .fn<(url: string, request: { body: string }) => Promise<{ ok: boolean; status: number }>>()
     .mockResolvedValue({ ok: true, status: 204 });
   const warn = vi.fn();
+  let installed = false;
   const source = fs
     .readFileSync("src/background/analytics.ts", "utf8")
     .replace('"__CCXP_LITE_GA4_MEASUREMENT_ID__"', JSON.stringify(measurementId))
@@ -36,6 +37,16 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
       console: { warn },
       chrome: {
         runtime: {
+          getURL: () => "chrome-extension://ccxp-lite/",
+          sendMessage: (...args: readonly unknown[]) => {
+            const respond = args[2] as (reply: unknown) => void;
+            expect(args.slice(0, 2)).toEqual([
+              "amljcdhkpahlpbfniijlgknmdecajoel",
+              { type: "ccxp-lite:ping" },
+            ]);
+            respond(installed ? { installed: true } : undefined);
+            installed = true;
+          },
           onMessage: {
             addListener: (listener: Listener) => {
               listeners.push(listener);
@@ -191,4 +202,20 @@ describe("favorites startup migration", () => {
       );
     },
   );
+});
+
+test("checks the assistant on each request without forwarding course details or reporting analytics", () => {
+  const { listeners, fetch, storage } = createBackground();
+  const listener = requireValue(listeners[2]);
+  const respond = vi.fn<(value?: unknown) => void>();
+  const message = { type: "ccxp-lite:course-assistant" };
+  const sender = { url: "https://www.ccxp.nthu.edu.tw/?ACIXSTORE=private" };
+  expect(listener(message, sender, respond)).toBe(true);
+  expect(respond).toHaveBeenLastCalledWith(
+    "https://chromewebstore.google.com/detail/amljcdhkpahlpbfniijlgknmdecajoel",
+  );
+  expect(listener(message, sender, respond)).toBe(true);
+  expect(respond).toHaveBeenLastCalledWith(undefined);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(storage).toEqual({});
 });

@@ -293,3 +293,39 @@
     >[0],
   );
 })();
+
+// Send from the background so the peer never receives the course frame's URL.
+(function registerCourseAssistantCheck() {
+  const assistantId = "amljcdhkpahlpbfniijlgknmdecajoel";
+  const storeUrl = `https://chromewebstore.google.com/detail/${assistantId}`;
+
+  function checkAssistant(
+    message: unknown,
+    _sender: chrome.runtime.MessageSender,
+    respond: (response?: unknown) => void,
+  ): boolean | undefined {
+    if (
+      typeof message !== "object" ||
+      message === null ||
+      !("type" in message) ||
+      message.type !== "ccxp-lite:course-assistant" ||
+      !chrome.runtime.getURL("").startsWith("chrome-extension://")
+    ) {
+      return undefined;
+    }
+    chrome.runtime.sendMessage(assistantId, { type: "ccxp-lite:ping" }, (reply: unknown) => {
+      // Missing extensions and older versions without a listener both reject the ping.
+      const available =
+        !chrome.runtime.lastError &&
+        typeof reply === "object" &&
+        reply !== null &&
+        "installed" in reply &&
+        reply.installed === true;
+      respond(available ? undefined : storeUrl);
+    });
+    return true;
+  }
+  chrome.runtime.onMessage.addListener(
+    checkAssistant as unknown as Parameters<typeof chrome.runtime.onMessage.addListener>[0],
+  );
+})();
