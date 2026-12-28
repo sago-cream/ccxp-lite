@@ -257,7 +257,10 @@
           : 0;
       // Compare and commit inside the same queue as startup migrations.
       if (JSON.stringify(ids) !== JSON.stringify(message.expectedIds)) {
-        return { conflict: { version: 1, ids, updatedAt: previousTime } };
+        return {
+          conflict: { version: 1, ids, updatedAt: previousTime },
+          missing: record === undefined,
+        };
       }
       const saved = {
         ...message.value,
@@ -276,7 +279,7 @@
         return;
       }
     }
-    await setStoredValue(message.key, message.value);
+    return (await setStoredValue(message.key, message.value)) ? undefined : { failed: true };
   }
 
   function favoriteMessageListener(

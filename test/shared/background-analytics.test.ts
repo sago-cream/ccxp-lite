@@ -13,7 +13,7 @@ import {
 function createBackground(
   apiSecret = "test-secret",
   measurementId = "G-CCXPLITETEST",
-  failWrite = false,
+  initiallyFail = false,
 ) {
   const storage: Record<string, unknown> = {};
   type Listener = (
@@ -27,6 +27,7 @@ function createBackground(
     .mockResolvedValue({ ok: true, status: 204 });
   const warn = vi.fn();
   let installed = false;
+  let failWrite = initiallyFail;
   let writing = false;
   const source = fs
     .readFileSync("src/background/analytics.ts", "utf8")
@@ -96,7 +97,16 @@ function createBackground(
     });
     return keptAlive;
   };
-  return { dispatch, fetch, warn, listeners, storage };
+  return {
+    dispatch,
+    fetch,
+    warn,
+    listeners,
+    storage,
+    recover: () => {
+      failWrite = false;
+    },
+  };
 }
 
 describe("background analytics delivery", () => {
@@ -422,3 +432,31 @@ test.each([true, false])(
     expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual(storage[key]);
   },
 );
+
+test.each([true, false])("absent canonical store after migration failed=%s", async (fail) => {
+  const { window } = createTestWindow();
+  const { listeners, storage, recover } = createBackground(undefined, undefined, fail);
+  loadModules(window, menuModulePaths);
+  const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+  const key = api.FAVORITES_STORAGE_KEY;
+  const route = { label: "Grades", href: "/grades", target: "main" };
+  const item = { ...route, id: api.createLinkId(route) };
+  window.localStorage.setItem(key, JSON.stringify({ version: 1, updatedAt: 1, ids: ["keep"] }));
+  window.chrome.runtime.sendMessage = ((message: unknown, done: (value?: unknown) => void) => {
+    for (const listener of listeners) {
+      listener(message, {}, done);
+    }
+  }) as typeof window.chrome.runtime.sendMessage;
+  await new Promise<void>((resolve) => {
+    api.initializeFavorites(resolve);
+  });
+  expect(Boolean(storage[key])).toBe(!fail);
+  recover();
+  Reflect.deleteProperty(storage, key);
+  api.toggleFavoriteLink(item);
+  await new Promise<void>((resolve) => {
+    setImmediate(resolve, undefined);
+  });
+  expect(storage[key]).toMatchObject({ ids: fail ? ["keep", item.id] : [item.id] });
+  expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual(storage[key]);
+});
