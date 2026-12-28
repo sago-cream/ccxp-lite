@@ -12,6 +12,7 @@
     value?: FavoriteStorageEnvelope;
     migration?: boolean;
     expectedIds?: readonly string[];
+    migrationBaseline?: string;
   }
 
   function isArray<T>(value: unknown): value is T[] {
@@ -139,7 +140,7 @@
       }
     }
 
-    let migrationFailed = false;
+    let migrationBaseline: string | undefined;
     let pendingEdit: Promise<void> | undefined;
 
     function writeFavoriteIds(
@@ -179,20 +180,30 @@
       ) {
         const result = await sendFavoriteStorageMessage<{
           conflict?: FavoriteStorageEnvelope;
-          missing?: boolean;
+          failed?: boolean;
           saved?: FavoriteStorageEnvelope;
         }>({
           type: "ccxp-lite:favorites-set",
           key: FAVORITES_STORAGE_KEY,
           value,
           expectedIds,
+          migrationBaseline,
         });
         const current = result?.conflict;
         if (!current) {
           if (result?.saved) {
-            migrationFailed = false;
+            migrationBaseline = undefined;
           }
           const confirmed = result?.saved ?? (await readCanonicalFavoriteEnvelope());
+          if (
+            result?.failed === true &&
+            migrationBaseline !== undefined &&
+            favoriteState.ids === next
+          ) {
+            favoriteState.ids = previous;
+            notifyFavoriteSubscribers();
+            return;
+          }
           if (confirmed) {
             reconcile(confirmed);
           } else if (favoriteState.ids === next) {
@@ -205,12 +216,7 @@
           reconcile(current);
           return;
         }
-        // Only seed an absent store after a known migration failure.
-        if (result.missing === true && migrationFailed) {
-          await commit([], value, retries - 1);
-          return;
-        }
-        migrationFailed = false;
+        migrationBaseline = undefined;
         const ids = current.ids.filter((id) => !removed.has(normalizeFavoriteStorageValue(id)));
         for (const addition of added) {
           if (
@@ -247,13 +253,13 @@
       favoriteEnvelope: Readonly<FavoriteStorageEnvelope>,
       migration = false,
     ) {
-      const response = await sendFavoriteStorageMessage<{ failed?: boolean }>({
+      const response = await sendFavoriteStorageMessage<{ migrationBaseline?: string }>({
         type: "ccxp-lite:favorites-set",
         key: FAVORITES_STORAGE_KEY,
         value: favoriteEnvelope,
         migration,
       });
-      migrationFailed = !areFavoritesLoaded() && response?.failed === true;
+      migrationBaseline = areFavoritesLoaded() ? undefined : response?.migrationBaseline;
     }
 
     async function readFavoritesFromStorage(): Promise<ReadonlySet<string>> {
@@ -451,7 +457,7 @@
               return;
             }
           }
-          migrationFailed = false;
+          migrationBaseline = undefined;
           if (pendingEdit && incoming) {
             writeFavoriteEnvelopeToScopedStorage(incoming);
           }

@@ -28,6 +28,7 @@
     value?: FavoriteStorageEnvelope;
     migration?: boolean;
     expectedIds?: readonly string[];
+    migrationBaseline?: string;
   }
 
   let hasShownConfigWarning = false;
@@ -256,10 +257,12 @@
           ? current.updatedAt
           : 0;
       // Compare and commit inside the same queue as startup migrations.
-      if (JSON.stringify(ids) !== JSON.stringify(message.expectedIds)) {
+      if (
+        JSON.stringify(ids) !== JSON.stringify(message.expectedIds) &&
+        message.migrationBaseline !== JSON.stringify([record])
+      ) {
         return {
           conflict: { version: 1, ids, updatedAt: previousTime },
-          missing: record === undefined,
         };
       }
       const saved = {
@@ -278,8 +281,11 @@
       ) {
         return;
       }
+      return (await setStoredValue(message.key, message.value))
+        ? undefined
+        : { migrationBaseline: JSON.stringify([current]) };
     }
-    return (await setStoredValue(message.key, message.value)) ? undefined : { failed: true };
+    await setStoredValue(message.key, message.value);
   }
 
   function favoriteMessageListener(

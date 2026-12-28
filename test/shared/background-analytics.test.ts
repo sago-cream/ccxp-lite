@@ -433,30 +433,45 @@ test.each([true, false])(
   },
 );
 
-test.each([true, false])("absent canonical store after migration failed=%s", async (fail) => {
-  const { window } = createTestWindow();
-  const { listeners, storage, recover } = createBackground(undefined, undefined, fail);
-  loadModules(window, menuModulePaths);
-  const api = requireValue(window.CCXP_LITE.sidebarFavorites);
-  const key = api.FAVORITES_STORAGE_KEY;
-  const route = { label: "Grades", href: "/grades", target: "main" };
-  const item = { ...route, id: api.createLinkId(route) };
-  window.localStorage.setItem(key, JSON.stringify({ version: 1, updatedAt: 1, ids: ["keep"] }));
-  window.chrome.runtime.sendMessage = ((message: unknown, done: (value?: unknown) => void) => {
-    for (const listener of listeners) {
-      listener(message, {}, done);
+test.each(["absent", "older", "clear", "deleted", "same IDs newer timestamp"])(
+  "migration recovery with %s",
+  async (scenario) => {
+    const fail = scenario !== "deleted";
+    const { window } = createTestWindow();
+    const { listeners, storage, recover } = createBackground(undefined, undefined, fail);
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const key = api.FAVORITES_STORAGE_KEY;
+    const route = { label: "Grades", href: "/grades", target: "main" };
+    const item = { ...route, id: api.createLinkId(route) };
+    const older = scenario === "older" || scenario === "same IDs newer timestamp";
+    if (older) {
+      storage[key] = { version: 1, updatedAt: 0, ids: ["x"] };
     }
-  }) as typeof window.chrome.runtime.sendMessage;
-  await new Promise<void>((resolve) => {
-    api.initializeFavorites(resolve);
-  });
-  expect(Boolean(storage[key])).toBe(!fail);
-  recover();
-  Reflect.deleteProperty(storage, key);
-  api.toggleFavoriteLink(item);
-  await new Promise<void>((resolve) => {
-    setImmediate(resolve, undefined);
-  });
-  expect(storage[key]).toMatchObject({ ids: fail ? ["keep", item.id] : [item.id] });
-  expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual(storage[key]);
-});
+    window.localStorage.setItem(key, JSON.stringify({ version: 1, updatedAt: 1, ids: ["keep"] }));
+    window.chrome.runtime.sendMessage = ((message: unknown, done: (value?: unknown) => void) => {
+      for (const listener of listeners) {
+        listener(message, {}, done);
+      }
+    }) as typeof window.chrome.runtime.sendMessage;
+    await new Promise<void>((resolve) => {
+      api.initializeFavorites(resolve);
+    });
+    expect(Boolean(storage[key])).toBe(!fail || older);
+    recover();
+    if (!fail) {
+      Reflect.deleteProperty(storage, key);
+    }
+    if (scenario === "clear" || scenario === "same IDs newer timestamp") {
+      storage[key] = { version: 1, updatedAt: 2, ids: older ? ["x"] : [] };
+    }
+    api.toggleFavoriteLink(item);
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    const other = scenario === "same IDs newer timestamp" ? ["x"] : [];
+    const expected = scenario === "absent" || scenario === "older" ? ["keep"] : other;
+    expect(storage[key]).toMatchObject({ ids: [...expected, item.id] });
+    expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual(storage[key]);
+  },
+);
