@@ -10,7 +10,11 @@ import {
   requireValue,
 } from "../helpers/module-loader.js";
 
-function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITETEST") {
+function createBackground(
+  apiSecret = "test-secret",
+  measurementId = "G-CCXPLITETEST",
+  failWrite = false,
+) {
   const storage: Record<string, unknown> = {};
   type Listener = (
     message: unknown,
@@ -23,6 +27,7 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
     .mockResolvedValue({ ok: true, status: 204 });
   const warn = vi.fn();
   let installed = false;
+  let writing = false;
   const source = fs
     .readFileSync("src/background/analytics.ts", "utf8")
     .replace('"__CCXP_LITE_GA4_MEASUREMENT_ID__"', JSON.stringify(measurementId))
@@ -37,6 +42,9 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
       console: { warn },
       chrome: {
         runtime: {
+          get lastError() {
+            return writing && failWrite ? { message: "quota" } : undefined;
+          },
           getURL: () => "chrome-extension://ccxp-lite/",
           sendMessage: (...args: readonly unknown[]) => {
             const respond = args[2] as (reply: unknown) => void;
@@ -59,8 +67,12 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
               callback(storage);
             },
             set: (values: object, callback: () => void) => {
-              Object.assign(storage, values);
+              if (!failWrite) {
+                Object.assign(storage, values);
+              }
+              writing = true;
               callback();
+              writing = false;
             },
           },
         },
@@ -345,7 +357,7 @@ test("persistent contention stops after four rejected writes and keeps the autho
   ).toMatchObject({ ids: ["4"] });
 });
 
-test("a lost acknowledgement cannot promote a stale snapshot on reload", async () => {
+test("a lost acknowledgement reads back storage without replaying the edit", async () => {
   const { window } = createTestWindow();
   loadModules(window, menuModulePaths);
   const api = requireValue(window.CCXP_LITE.sidebarFavorites);
@@ -368,7 +380,45 @@ test("a lost acknowledgement cannot promote a stale snapshot on reload", async (
     setImmediate(resolve, undefined);
   });
   expect(writes).toBe(1);
+  expect(api.isFavoriteLink({ ...route, id: api.createLinkId(route) })).toBe(false);
   expect(JSON.parse(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY) ?? "null")).toEqual(
     original,
   );
 });
+
+test.each([true, false])(
+  "storage notification before acknowledgement with failed write=%s",
+  async (fail) => {
+    const { window } = createTestWindow();
+    const { listeners, storage } = createBackground(undefined, undefined, fail);
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const key = api.FAVORITES_STORAGE_KEY;
+    const route = { label: "Grades", href: "/grades", target: "main" };
+    const item = { ...route, id: api.createLinkId(route) };
+    const add = vi.spyOn(window.chrome.storage.onChanged, "addListener");
+    storage[key] = { version: 1, updatedAt: 1, ids: ["keep"] };
+    window.chrome.runtime.sendMessage = ((
+      message: { type: string },
+      done: (value: unknown) => void,
+    ) => {
+      for (const listener of listeners) {
+        listener(message, {}, (response) => {
+          if (!fail && message.type === "ccxp-lite:favorites-set") {
+            requireValue(add.mock.calls[0]?.[0])({ [key]: { newValue: storage[key] } }, "local");
+          }
+          done(response);
+        });
+      }
+    }) as typeof window.chrome.runtime.sendMessage;
+    await new Promise<void>((resolve) => {
+      api.initializeFavorites(resolve);
+    });
+    api.toggleFavoriteLink(item);
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    expect(api.isFavoriteLink(item)).toBe(!fail);
+    expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual(storage[key]);
+  },
+);

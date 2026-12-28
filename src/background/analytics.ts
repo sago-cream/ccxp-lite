@@ -71,11 +71,11 @@
   async function setStoredValue(key: string, value: unknown) {
     const storageArea = getStorageArea();
     if (!storageArea) {
-      return;
+      return false;
     }
-    await new Promise<void>((resolve) => {
+    return await new Promise<boolean>((resolve) => {
       storageArea.set({ [key]: value }, () => {
-        resolve();
+        resolve(!chrome.runtime.lastError);
       });
     });
   }
@@ -249,7 +249,7 @@
       const current = isRecord(record) && record.version === 1 ? record : undefined;
       const ids = current?.ids ?? record ?? [];
       if (Object.prototype.toString.apply(ids) !== "[object Array]") {
-        return;
+        return { failed: true };
       }
       const previousTime =
         typeof current?.updatedAt === "number" && Number.isFinite(current.updatedAt)
@@ -263,8 +263,7 @@
         ...message.value,
         updatedAt: Math.max(message.value.updatedAt, previousTime),
       };
-      await setStoredValue(message.key, saved);
-      return { saved };
+      return (await setStoredValue(message.key, saved)) ? { saved } : { failed: true };
     }
     if (message.migration === true && message.value) {
       const current = await getStoredValue<FavoriteStorageEnvelope>(message.key);

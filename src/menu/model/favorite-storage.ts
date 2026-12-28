@@ -187,8 +187,12 @@
         });
         const current = result?.conflict;
         if (!current) {
-          if (result?.saved) {
-            reconcile(result.saved);
+          const confirmed = result?.saved ?? (await readCanonicalFavoriteEnvelope());
+          if (confirmed) {
+            reconcile(confirmed);
+          } else if (favoriteState.ids === next) {
+            favoriteState.ids = previous;
+            notifyFavoriteSubscribers();
           }
           return;
         }
@@ -434,6 +438,9 @@
               // Let startup reconcile the newer local edit with extension storage.
               return;
             }
+          }
+          if (pendingEdit && incoming) {
+            writeFavoriteEnvelopeToScopedStorage(incoming);
           }
           favoriteState.ids = new Set(incoming?.ids);
           favoriteState.hasLoaded = true;
