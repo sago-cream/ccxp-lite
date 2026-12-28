@@ -283,3 +283,92 @@ describe("concurrent favorites edits", () => {
     },
   );
 });
+
+test.each(["legacy array", "newer edit", "already gone"])(
+  "a delayed confirmation preserves unrelated favorites with %s",
+  async (scenario) => {
+    const { listeners, storage } = createBackground();
+    const { window } = createTestWindow();
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const key = api.FAVORITES_STORAGE_KEY;
+    const route = { label: "Grades", href: "/grades", target: "main" };
+    const link = { ...route, id: api.createLinkId(route) };
+    storage[key] = { version: 1, updatedAt: 1, ids: [link.id, "old"] };
+    window.chrome.runtime.sendMessage = ((message: unknown, done: (v?: unknown) => void) => {
+      for (const listener of listeners) {
+        listener(structuredClone(message), {}, done);
+      }
+    }) as typeof window.chrome.runtime.sendMessage;
+    await new Promise<void>((resolve) => {
+      api.initializeFavorites(resolve);
+    });
+    await api.confirmFavoriteRemoval(link, async () => {
+      const ids = scenario === "already gone" ? ["new"] : [link.id, "new"];
+      storage[key] = scenario === "legacy array" ? ids : { version: 1, updatedAt: 2, ids };
+      return await Promise.resolve(true);
+    });
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    expect(storage[key]).toMatchObject({ ids: ["new"] });
+    expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toMatchObject({ ids: ["new"] });
+  },
+);
+
+test("persistent contention stops after four rejected writes and keeps the authoritative IDs", async () => {
+  const { window } = createTestWindow();
+  loadModules(window, menuModulePaths);
+  const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+  const route = { label: "Grades", href: "/grades", target: "main" };
+  const link = { ...route, id: api.createLinkId(route) };
+  let writes = 0;
+  window.chrome.runtime.sendMessage = ((message: { type: string }, done: (v: unknown) => void) => {
+    if (message.type === "ccxp-lite:favorites-get") {
+      done({ version: 1, updatedAt: 1, ids: [] });
+      return;
+    }
+    writes++;
+    done({ conflict: { version: 1, updatedAt: writes, ids: [String(writes)] } });
+  }) as typeof window.chrome.runtime.sendMessage;
+  await new Promise<void>((resolve) => {
+    api.initializeFavorites(resolve);
+  });
+  api.toggleFavoriteLink(link);
+  await new Promise<void>((resolve) => {
+    setImmediate(resolve, undefined);
+  });
+  expect(writes).toBe(4);
+  expect(api.isFavoriteLink(link)).toBe(false);
+  expect(
+    JSON.parse(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY) ?? "null"),
+  ).toMatchObject({ ids: ["4"] });
+});
+
+test("a lost acknowledgement cannot promote a stale snapshot on reload", async () => {
+  const { window } = createTestWindow();
+  loadModules(window, menuModulePaths);
+  const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+  const route = { label: "Grades", href: "/grades", target: "main" };
+  const original = { version: 1, updatedAt: 1, ids: ["keep"] };
+  let writes = 0;
+  window.chrome.runtime.sendMessage = ((message: { type: string }, done: (v: unknown) => void) => {
+    if (message.type === "ccxp-lite:favorites-get") {
+      done(original);
+      return;
+    }
+    writes++;
+    done(undefined);
+  }) as typeof window.chrome.runtime.sendMessage;
+  await new Promise<void>((resolve) => {
+    api.initializeFavorites(resolve);
+  });
+  api.toggleFavoriteLink({ ...route, id: api.createLinkId(route) });
+  await new Promise<void>((resolve) => {
+    setImmediate(resolve, undefined);
+  });
+  expect(writes).toBe(1);
+  expect(JSON.parse(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY) ?? "null")).toEqual(
+    original,
+  );
+});

@@ -150,6 +150,11 @@
       favoriteState.ids = next;
       favoriteState.hasLoaded = true;
       const envelope = createFavoriteStorageEnvelope(next);
+      if (!namespace.sharedDom?.getRuntimeSafely()?.sendMessage) {
+        writeFavoriteEnvelopeToScopedStorage(envelope);
+        notifyFavoriteSubscribers();
+        return;
+      }
       const removed = new Set([...previous].filter((id) => !next.has(id)));
       const added = [...next].filter((id) => !previous.has(id));
 
@@ -182,7 +187,9 @@
         });
         const current = result?.conflict;
         if (!current) {
-          reconcile(result?.saved ?? value);
+          if (result?.saved) {
+            reconcile(result.saved);
+          }
           return;
         }
         if (retries === 0) {
