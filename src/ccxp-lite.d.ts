@@ -527,6 +527,10 @@ declare global {
     ) => readonly string[];
     isFavoriteLink: (linkItem: CcxpLiteSidebarLinkItem | undefined) => boolean;
     isFavoriteBlock: (blockItem: CcxpLiteSidebarBlock | undefined) => boolean;
+    confirmFavoriteRemoval: (
+      item: CcxpLiteSidebarLinkItem | CcxpLiteSidebarBlock,
+      confirm: () => Promise<boolean>,
+    ) => Promise<boolean>;
     toggleFavoriteLink: (linkItem: CcxpLiteSidebarLinkItem) => void;
     toggleFavoriteBlock: (blockItem: CcxpLiteSidebarBlock) => void;
   }

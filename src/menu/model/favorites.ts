@@ -292,6 +292,42 @@
     return false;
   }
 
+  async function confirmFavoriteRemoval(
+    item: CcxpLiteSidebarLinkItem | CcxpLiteSidebarBlock,
+    confirm: () => Promise<boolean>,
+  ) {
+    function matches() {
+      return "links" in item
+        ? getMatchingFavoriteBlockIds(item, favoriteState.ids)
+        : getMatchingFavoriteIds(item, favoriteState.ids);
+    }
+    const targets = matches();
+    if (targets.length !== 1) {
+      return false;
+    }
+    const [target] = targets;
+    // Once removed, a new pin with the same ID needs its own confirmation.
+    const pending = { valid: true };
+    const unsubscribe = initializeFavorites(() => {
+      if (!favoriteState.ids.has(target) || matches().length !== 1) {
+        pending.valid = false;
+      }
+    });
+    try {
+      if (!(await confirm()) || !pending.valid) {
+        return false;
+      }
+      const remaining = new Set(favoriteState.ids);
+      if (!remaining.delete(target)) {
+        return false;
+      }
+      writeFavoriteIds(remaining);
+      return true;
+    } finally {
+      unsubscribe();
+    }
+  }
+
   function toggleFavoriteLink(linkItem: CcxpLiteSidebarLinkItem) {
     const favoriteIds = new Set(favoriteState.ids);
     const matchingIds = getMatchingFavoriteIds(linkItem, favoriteIds);
@@ -589,6 +625,7 @@
     buildFavoritePathSegments,
     isFavoriteLink,
     isFavoriteBlock,
+    confirmFavoriteRemoval,
     toggleFavoriteLink,
     toggleFavoriteBlock,
   };
