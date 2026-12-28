@@ -32,7 +32,7 @@
       if (active) {
         confirmFavoriteRemoval(
           item,
-          async () => await showRemovePinnedDialog(targetDocument, item.label, strings),
+          showRemovePinnedDialog.bind(undefined, targetDocument, item.label, strings),
         ).then(
           (removed) => {
             if (removed) {
