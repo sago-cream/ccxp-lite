@@ -582,7 +582,7 @@
         "t",
         "token",
       ]);
-      for (const [key] of url.searchParams.entries()) {
+      for (const key of [...url.searchParams.keys()]) {
         if (volatileParams.has(key.toLowerCase())) {
           url.searchParams.delete(key);
         }

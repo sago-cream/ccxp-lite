@@ -423,3 +423,16 @@ test("legacy fallback retries a transient scoped read failure", async () => {
   await initializeFavorites(api);
   expect(api.isFavoriteLink(item)).toBe(true);
 });
+
+test("adjacent session parameters never enter favorite IDs", () => {
+  const { window } = createTestWindow();
+  loadModules(window, menuModulePaths);
+  const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+  const route = { label: "Grades", target: "main", href: "/grades?year=2025#results" };
+  const transient = { ...route, href: "/grades?SID=a&token=b&session=c&year=2025#results" };
+  expect(api.createLinkId(transient)).toBe(api.createLinkId(route));
+  expect(api.createLegacyLinkId(transient)).toBe(api.createLegacyLinkId(route));
+  expect(api.createLinkId(transient)).not.toBe(
+    api.createLinkId({ ...route, href: "/grades?year=2026#results" }),
+  );
+});
