@@ -352,3 +352,60 @@ describe("sidebar favorites", () => {
     );
   });
 });
+
+test.each([
+  { pinned: true, newerLocal: false },
+  { pinned: false, newerLocal: false },
+  { pinned: false, newerLocal: true },
+])(
+  "reconciles delayed startup with pinned=$pinned and newerLocal=$newerLocal",
+  async ({ pinned, newerLocal }) => {
+    const { window } = createTestWindow();
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const link = { label: "Grades", href: "/grades", target: "main" };
+    const item = { ...link, id: api.createLinkId(link) };
+    if (newerLocal) {
+      window.localStorage.setItem(
+        api.FAVORITES_STORAGE_KEY,
+        JSON.stringify({ version: 1, updatedAt: 3, ids: [item.id] }),
+      );
+    }
+    const add = vi.spyOn(window.chrome.storage.onChanged, "addListener");
+    let finish: ((value: unknown) => void) | undefined;
+    window.chrome.runtime.sendMessage = ((
+      message: { type: string },
+      done: (value: unknown) => void,
+    ) => {
+      if (message.type === "ccxp-lite:favorites-get") {
+        finish = done;
+      } else {
+        done(undefined);
+      }
+    }) as typeof window.chrome.runtime.sendMessage;
+    const changes: boolean[] = [];
+    api.initializeFavorites(() => {
+      changes.push(api.isFavoriteLink(item));
+    });
+    const listener = requireValue(add.mock.calls[0]?.[0]);
+    listener(
+      {
+        [api.FAVORITES_STORAGE_KEY]: {
+          newValue: { version: 1, updatedAt: 2, ids: pinned ? [item.id] : [] },
+        },
+      },
+      "local",
+    );
+    requireValue(finish)({ version: 1, updatedAt: 1, ids: pinned ? [] : [item.id] });
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    const expected = newerLocal || pinned;
+    expect(api.isFavoriteLink(item)).toBe(expected);
+    expect(changes).toContain(expected);
+    expect(changes).not.toContain(!expected);
+    if (!newerLocal) {
+      expect(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY)).toBeNull();
+    }
+  },
+);
