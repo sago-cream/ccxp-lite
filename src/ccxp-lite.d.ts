@@ -629,7 +629,10 @@ declare global {
       | "initializeFavorites"
     > & {
       favoriteState: { readonly ids: ReadonlySet<string> };
-      writeFavoriteIds: (ids: ReadonlySet<string>) => void;
+      writeFavoriteIds: (
+        ids: ReadonlySet<string>,
+        matchesAddition?: (id: string) => boolean,
+      ) => void;
     };
     legacyTree?: {
       parseSidebarTree: (doc: Document) => CcxpLiteLegacySidebarFolderNode | undefined;

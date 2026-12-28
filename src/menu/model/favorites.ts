@@ -338,7 +338,7 @@
     } else {
       favoriteIds.add(linkItem.id);
     }
-    writeFavoriteIds(favoriteIds);
+    writeFavoriteIds(favoriteIds, (id) => isFavoriteIdMatch(linkItem, id));
   }
 
   function toggleFavoriteBlock(blockItem: CcxpLiteSidebarBlock) {
@@ -351,7 +351,7 @@
     } else {
       favoriteIds.add(blockItem.favoriteId ?? blockItem.id);
     }
-    writeFavoriteIds(favoriteIds);
+    writeFavoriteIds(favoriteIds, (id) => isFavoriteBlockIdMatch(blockItem, id));
   }
 
   function getMatchingFavoriteIds(

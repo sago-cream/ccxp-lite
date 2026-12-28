@@ -11,6 +11,8 @@
     key: string;
     value?: FavoriteStorageEnvelope;
     migration?: boolean;
+    expectedIds?: readonly string[];
+    migrationBaseline?: string;
   }
 
   function isArray<T>(value: unknown): value is T[] {
@@ -138,25 +140,126 @@
       }
     }
 
-    function writeFavoriteIds(favoriteIds: ReadonlySet<string>) {
-      favoriteState.ids = new Set(favoriteIds);
+    let migrationBaseline: string | undefined;
+    let pendingEdit: Promise<void> | undefined;
+
+    function writeFavoriteIds(
+      favoriteIds: ReadonlySet<string>,
+      matchesAddition?: (id: string) => boolean,
+    ) {
+      const previous = favoriteState.ids;
+      const next = new Set(favoriteIds);
+      favoriteState.ids = next;
       favoriteState.hasLoaded = true;
+      const envelope = createFavoriteStorageEnvelope(next);
+      if (!namespace.sharedDom?.getRuntimeSafely()?.sendMessage) {
+        writeFavoriteEnvelopeToScopedStorage(envelope);
+        notifyFavoriteSubscribers();
+        return;
+      }
+      const removed = new Set([...previous].filter((id) => !next.has(id)));
+      const added = [...next].filter((id) => !previous.has(id));
+
+      function reconcile(saved: FavoriteStorageEnvelope) {
+        if (favoriteState.ids !== next) {
+          return;
+        }
+        writeFavoriteEnvelopeToScopedStorage(saved);
+        const ids = new Set(saved.ids.map(normalizeFavoriteStorageValue).filter(Boolean));
+        if (ids.size !== next.size || [...next].some((id) => !ids.has(id))) {
+          favoriteState.ids = ids;
+          notifyFavoriteSubscribers();
+        }
+      }
+
+      // Retry only rejected snapshots. A lost acknowledgement never replays an edit.
+      async function commit(
+        expectedIds: readonly string[],
+        value: FavoriteStorageEnvelope,
+        retries: number,
+      ) {
+        const result = await sendFavoriteStorageMessage<{
+          conflict?: FavoriteStorageEnvelope;
+          failed?: boolean;
+          saved?: FavoriteStorageEnvelope;
+        }>({
+          type: "ccxp-lite:favorites-set",
+          key: FAVORITES_STORAGE_KEY,
+          value,
+          expectedIds,
+          migrationBaseline,
+        });
+        const current = result?.conflict;
+        if (!current) {
+          if (result?.saved) {
+            migrationBaseline = undefined;
+          }
+          const confirmed = result?.saved ?? (await readCanonicalFavoriteEnvelope());
+          if (
+            result?.failed === true &&
+            migrationBaseline !== undefined &&
+            favoriteState.ids === next
+          ) {
+            favoriteState.ids = previous;
+            notifyFavoriteSubscribers();
+            return;
+          }
+          if (confirmed) {
+            reconcile(confirmed);
+          } else if (favoriteState.ids === next) {
+            favoriteState.ids = previous;
+            notifyFavoriteSubscribers();
+          }
+          return;
+        }
+        if (retries === 0) {
+          reconcile(current);
+          return;
+        }
+        migrationBaseline = undefined;
+        const ids = current.ids.filter((id) => !removed.has(normalizeFavoriteStorageValue(id)));
+        for (const addition of added) {
+          if (
+            !ids.some(
+              (id) => matchesAddition?.(normalizeFavoriteStorageValue(id)) ?? id === addition,
+            )
+          ) {
+            ids.push(addition);
+          }
+        }
+        await commit(
+          current.ids,
+          { ...current, ids, updatedAt: Math.max(current.updatedAt, value.updatedAt) },
+          retries - 1,
+        );
+      }
+
+      const start = async () => {
+        await commit([...previous], envelope, 3);
+      };
+      const edit = pendingEdit ? pendingEdit.then(start) : start();
+      const queued = edit
+        .catch(() => undefined)
+        .finally(() => {
+          if (pendingEdit === queued) {
+            pendingEdit = undefined;
+          }
+        });
+      pendingEdit = queued;
       notifyFavoriteSubscribers();
-      const envelope = createFavoriteStorageEnvelope(favoriteIds);
-      writeFavoriteEnvelopeToScopedStorage(envelope);
-      persistFavoriteEnvelope(envelope).catch(() => undefined);
     }
 
     async function persistFavoriteEnvelope(
       favoriteEnvelope: Readonly<FavoriteStorageEnvelope>,
       migration = false,
     ) {
-      await sendFavoriteStorageMessage<undefined>({
+      const response = await sendFavoriteStorageMessage<{ migrationBaseline?: string }>({
         type: "ccxp-lite:favorites-set",
         key: FAVORITES_STORAGE_KEY,
         value: favoriteEnvelope,
         migration,
       });
+      migrationBaseline = areFavoritesLoaded() ? undefined : response?.migrationBaseline;
     }
 
     async function readFavoritesFromStorage(): Promise<ReadonlySet<string>> {
@@ -353,6 +456,10 @@
               // Let startup reconcile the newer local edit with extension storage.
               return;
             }
+          }
+          migrationBaseline = undefined;
+          if (pendingEdit && incoming) {
+            writeFavoriteEnvelopeToScopedStorage(incoming);
           }
           favoriteState.ids = new Set(incoming?.ids);
           favoriteState.hasLoaded = true;

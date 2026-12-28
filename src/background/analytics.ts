@@ -27,6 +27,8 @@
     key: string;
     value?: FavoriteStorageEnvelope;
     migration?: boolean;
+    expectedIds?: readonly string[];
+    migrationBaseline?: string;
   }
 
   let hasShownConfigWarning = false;
@@ -70,11 +72,11 @@
   async function setStoredValue(key: string, value: unknown) {
     const storageArea = getStorageArea();
     if (!storageArea) {
-      return;
+      return false;
     }
-    await new Promise<void>((resolve) => {
+    return await new Promise<boolean>((resolve) => {
       storageArea.set({ [key]: value }, () => {
-        resolve();
+        resolve(!chrome.runtime.lastError);
       });
     });
   }
@@ -243,6 +245,32 @@
   let pendingFavoriteWrites = Promise.resolve();
 
   async function writeFavorites(message: FavoriteStorageMessage) {
+    if (message.expectedIds && message.value) {
+      const record = await getStoredValue<unknown>(message.key);
+      const current = isRecord(record) && record.version === 1 ? record : undefined;
+      const ids = current?.ids ?? record ?? [];
+      if (Object.prototype.toString.apply(ids) !== "[object Array]") {
+        return { failed: true };
+      }
+      const previousTime =
+        typeof current?.updatedAt === "number" && Number.isFinite(current.updatedAt)
+          ? current.updatedAt
+          : 0;
+      // Compare and commit inside the same queue as startup migrations.
+      if (
+        JSON.stringify(ids) !== JSON.stringify(message.expectedIds) &&
+        message.migrationBaseline !== JSON.stringify([record])
+      ) {
+        return {
+          conflict: { version: 1, ids, updatedAt: previousTime },
+        };
+      }
+      const saved = {
+        ...message.value,
+        updatedAt: Math.max(message.value.updatedAt, previousTime),
+      };
+      return (await setStoredValue(message.key, saved)) ? { saved } : { failed: true };
+    }
     if (message.migration === true && message.value) {
       const current = await getStoredValue<FavoriteStorageEnvelope>(message.key);
       if (
@@ -253,6 +281,9 @@
       ) {
         return;
       }
+      return (await setStoredValue(message.key, message.value))
+        ? undefined
+        : { migrationBaseline: JSON.stringify([current]) };
     }
     await setStoredValue(message.key, message.value);
   }
@@ -275,15 +306,20 @@
         });
       return true;
     }
-    pendingFavoriteWrites = pendingFavoriteWrites
-      .then(async () => {
-        await writeFavorites(message);
-      })
-      .catch(() => undefined);
-    pendingFavoriteWrites
-      .then(() => {
-        sendResponse(undefined);
-      })
+    const write = pendingFavoriteWrites.then(async () => await writeFavorites(message));
+    pendingFavoriteWrites = write.then(
+      () => undefined,
+      () => undefined,
+    );
+    write
+      .then(
+        (result) => {
+          sendResponse(result);
+        },
+        () => {
+          sendResponse(undefined);
+        },
+      )
       .catch(() => undefined);
     return true;
   }

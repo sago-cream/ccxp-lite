@@ -10,7 +10,11 @@ import {
   requireValue,
 } from "../helpers/module-loader.js";
 
-function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITETEST") {
+function createBackground(
+  apiSecret = "test-secret",
+  measurementId = "G-CCXPLITETEST",
+  initiallyFail = false,
+) {
   const storage: Record<string, unknown> = {};
   type Listener = (
     message: unknown,
@@ -23,6 +27,8 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
     .mockResolvedValue({ ok: true, status: 204 });
   const warn = vi.fn();
   let installed = false;
+  let failWrite = initiallyFail;
+  let writing = false;
   const source = fs
     .readFileSync("src/background/analytics.ts", "utf8")
     .replace('"__CCXP_LITE_GA4_MEASUREMENT_ID__"', JSON.stringify(measurementId))
@@ -37,6 +43,9 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
       console: { warn },
       chrome: {
         runtime: {
+          get lastError() {
+            return writing && failWrite ? { message: "quota" } : undefined;
+          },
           getURL: () => "chrome-extension://ccxp-lite/",
           sendMessage: (...args: readonly unknown[]) => {
             const respond = args[2] as (reply: unknown) => void;
@@ -59,8 +68,12 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
               callback(storage);
             },
             set: (values: object, callback: () => void) => {
-              Object.assign(storage, values);
+              if (!failWrite) {
+                Object.assign(storage, values);
+              }
+              writing = true;
               callback();
+              writing = false;
             },
           },
         },
@@ -84,7 +97,16 @@ function createBackground(apiSecret = "test-secret", measurementId = "G-CCXPLITE
     });
     return keptAlive;
   };
-  return { dispatch, fetch, warn, listeners, storage };
+  return {
+    dispatch,
+    fetch,
+    warn,
+    listeners,
+    storage,
+    recover: () => {
+      failWrite = false;
+    },
+  };
 }
 
 describe("background analytics delivery", () => {
@@ -219,3 +241,237 @@ test("checks the assistant on each request without forwarding course details or 
   expect(fetch).not.toHaveBeenCalled();
   expect(storage).toEqual({});
 });
+
+describe("concurrent favorites edits", () => {
+  test.each(["both add", "remove and add", "equivalent routes", "rapid undo"])(
+    "%s without storage notifications",
+    async (scenario) => {
+      const { listeners, storage } = createBackground();
+      function openTab() {
+        const { window } = createTestWindow();
+        loadModules(window, menuModulePaths);
+        window.chrome.runtime.sendMessage = ((m: unknown, done: (response?: unknown) => void) => {
+          for (const listener of listeners) {
+            listener(structuredClone(m), {}, done);
+          }
+        }) as typeof window.chrome.runtime.sendMessage;
+        return requireValue(window.CCXP_LITE.sidebarFavorites);
+      }
+      const a = openTab();
+      const b = openTab();
+      const key = a.FAVORITES_STORAGE_KEY;
+      const link = { label: "Grades", href: "/grades", target: "main" };
+      const x = { ...link, id: a.createLinkId(link) };
+      const route =
+        scenario === "equivalent routes"
+          ? { ...link, clickLinkArgs: { name: "go", url: "/grades" } }
+          : { ...link, label: "Calendar", href: "/calendar" };
+      const y = { ...route, id: b.createLinkId(route) };
+      const updatedAt = Date.now() + 60_000;
+      storage[key] = {
+        version: 1,
+        updatedAt,
+        ids: scenario === "remove and add" ? ["keep", x.id] : ["keep"],
+      };
+      await Promise.all(
+        [a, b].map(async (tab) => {
+          await new Promise<void>((resolve) => {
+            tab.initializeFavorites(resolve);
+          });
+        }),
+      );
+      a.toggleFavoriteLink(x);
+      b.toggleFavoriteLink(y);
+      if (scenario === "rapid undo") {
+        b.toggleFavoriteLink(y);
+      }
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve, undefined);
+      });
+      const expected = ["keep"];
+      if (scenario !== "remove and add") {
+        expected.push(x.id);
+      }
+      if (scenario === "both add" || scenario === "remove and add") {
+        expected.push(y.id);
+      }
+      expect(storage[key]).toEqual({ version: 1, updatedAt, ids: expected });
+      const reloaded = openTab();
+      await new Promise<void>((resolve) => {
+        reloaded.initializeFavorites(resolve);
+      });
+      expect(reloaded.isFavoriteLink(x)).toBe(scenario !== "remove and add");
+      expect(reloaded.isFavoriteLink(y)).toBe(scenario !== "rapid undo");
+    },
+  );
+});
+
+test.each(["legacy array", "newer edit", "already gone"])(
+  "a delayed confirmation preserves unrelated favorites with %s",
+  async (scenario) => {
+    const { listeners, storage } = createBackground();
+    const { window } = createTestWindow();
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const key = api.FAVORITES_STORAGE_KEY;
+    const route = { label: "Grades", href: "/grades", target: "main" };
+    const link = { ...route, id: api.createLinkId(route) };
+    storage[key] = { version: 1, updatedAt: 1, ids: [link.id, "old"] };
+    window.chrome.runtime.sendMessage = ((message: unknown, done: (v?: unknown) => void) => {
+      for (const listener of listeners) {
+        listener(structuredClone(message), {}, done);
+      }
+    }) as typeof window.chrome.runtime.sendMessage;
+    await new Promise<void>((resolve) => {
+      api.initializeFavorites(resolve);
+    });
+    await api.confirmFavoriteRemoval(link, async () => {
+      const ids = scenario === "already gone" ? ["new"] : [link.id, "new"];
+      storage[key] = scenario === "legacy array" ? ids : { version: 1, updatedAt: 2, ids };
+      return await Promise.resolve(true);
+    });
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    expect(storage[key]).toMatchObject({ ids: ["new"] });
+    expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toMatchObject({ ids: ["new"] });
+  },
+);
+
+test("persistent contention stops after four rejected writes and keeps the authoritative IDs", async () => {
+  const { window } = createTestWindow();
+  loadModules(window, menuModulePaths);
+  const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+  const route = { label: "Grades", href: "/grades", target: "main" };
+  const link = { ...route, id: api.createLinkId(route) };
+  let writes = 0;
+  window.chrome.runtime.sendMessage = ((message: { type: string }, done: (v: unknown) => void) => {
+    if (message.type === "ccxp-lite:favorites-get") {
+      done({ version: 1, updatedAt: 1, ids: [] });
+      return;
+    }
+    writes++;
+    done({ conflict: { version: 1, updatedAt: writes, ids: [String(writes)] } });
+  }) as typeof window.chrome.runtime.sendMessage;
+  await new Promise<void>((resolve) => {
+    api.initializeFavorites(resolve);
+  });
+  api.toggleFavoriteLink(link);
+  await new Promise<void>((resolve) => {
+    setImmediate(resolve, undefined);
+  });
+  expect(writes).toBe(4);
+  expect(api.isFavoriteLink(link)).toBe(false);
+  expect(
+    JSON.parse(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY) ?? "null"),
+  ).toMatchObject({ ids: ["4"] });
+});
+
+test("a lost acknowledgement reads back storage without replaying the edit", async () => {
+  const { window } = createTestWindow();
+  loadModules(window, menuModulePaths);
+  const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+  const route = { label: "Grades", href: "/grades", target: "main" };
+  const original = { version: 1, updatedAt: 1, ids: ["keep"] };
+  let writes = 0;
+  window.chrome.runtime.sendMessage = ((message: { type: string }, done: (v: unknown) => void) => {
+    if (message.type === "ccxp-lite:favorites-get") {
+      done(original);
+      return;
+    }
+    writes++;
+    done(undefined);
+  }) as typeof window.chrome.runtime.sendMessage;
+  await new Promise<void>((resolve) => {
+    api.initializeFavorites(resolve);
+  });
+  api.toggleFavoriteLink({ ...route, id: api.createLinkId(route) });
+  await new Promise<void>((resolve) => {
+    setImmediate(resolve, undefined);
+  });
+  expect(writes).toBe(1);
+  expect(api.isFavoriteLink({ ...route, id: api.createLinkId(route) })).toBe(false);
+  expect(JSON.parse(window.localStorage.getItem(api.FAVORITES_STORAGE_KEY) ?? "null")).toEqual(
+    original,
+  );
+});
+
+test.each([true, false])(
+  "storage notification before acknowledgement with failed write=%s",
+  async (fail) => {
+    const { window } = createTestWindow();
+    const { listeners, storage } = createBackground(undefined, undefined, fail);
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const key = api.FAVORITES_STORAGE_KEY;
+    const route = { label: "Grades", href: "/grades", target: "main" };
+    const item = { ...route, id: api.createLinkId(route) };
+    const add = vi.spyOn(window.chrome.storage.onChanged, "addListener");
+    storage[key] = { version: 1, updatedAt: 1, ids: ["keep"] };
+    window.chrome.runtime.sendMessage = ((
+      message: { type: string },
+      done: (value: unknown) => void,
+    ) => {
+      for (const listener of listeners) {
+        listener(message, {}, (response) => {
+          if (!fail && message.type === "ccxp-lite:favorites-set") {
+            requireValue(add.mock.calls[0]?.[0])({ [key]: { newValue: storage[key] } }, "local");
+          }
+          done(response);
+        });
+      }
+    }) as typeof window.chrome.runtime.sendMessage;
+    await new Promise<void>((resolve) => {
+      api.initializeFavorites(resolve);
+    });
+    api.toggleFavoriteLink(item);
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    expect(api.isFavoriteLink(item)).toBe(!fail);
+    expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual(storage[key]);
+  },
+);
+
+test.each(["absent", "older", "clear", "deleted", "same IDs newer timestamp"])(
+  "migration recovery with %s",
+  async (scenario) => {
+    const fail = scenario !== "deleted";
+    const { window } = createTestWindow();
+    const { listeners, storage, recover } = createBackground(undefined, undefined, fail);
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const key = api.FAVORITES_STORAGE_KEY;
+    const route = { label: "Grades", href: "/grades", target: "main" };
+    const item = { ...route, id: api.createLinkId(route) };
+    const older = scenario === "older" || scenario === "same IDs newer timestamp";
+    if (older) {
+      storage[key] = { version: 1, updatedAt: 0, ids: ["x"] };
+    }
+    window.localStorage.setItem(key, JSON.stringify({ version: 1, updatedAt: 1, ids: ["keep"] }));
+    window.chrome.runtime.sendMessage = ((message: unknown, done: (value?: unknown) => void) => {
+      for (const listener of listeners) {
+        listener(message, {}, done);
+      }
+    }) as typeof window.chrome.runtime.sendMessage;
+    await new Promise<void>((resolve) => {
+      api.initializeFavorites(resolve);
+    });
+    expect(Boolean(storage[key])).toBe(!fail || older);
+    recover();
+    if (!fail) {
+      Reflect.deleteProperty(storage, key);
+    }
+    if (scenario === "clear" || scenario === "same IDs newer timestamp") {
+      storage[key] = { version: 1, updatedAt: 2, ids: older ? ["x"] : [] };
+    }
+    api.toggleFavoriteLink(item);
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    const other = scenario === "same IDs newer timestamp" ? ["x"] : [];
+    const expected = scenario === "absent" || scenario === "older" ? ["keep"] : other;
+    expect(storage[key]).toMatchObject({ ids: [...expected, item.id] });
+    expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual(storage[key]);
+  },
+);
