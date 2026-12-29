@@ -2,8 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "bun run storybook:build && mkdir -p .build/site/storybook && cp -R storybook-static/. .build/site/storybook/",
+  "buildCommand": "bun run storybook:build && mkdir -p .build/site/storybook && cp -R storybook-static/. .build/site/storybook/ && cp site/* src/assets/nthu.png .build/site/",
   "outputDirectory": ".build/site",
+  "rewrites": [
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/about/en", "destination": "/about-en.html" }
+  ],
   "redirects": [
     { "source": "/", "destination": "/storybook/", "permanent": false },
     { "source": "/storybook", "destination": "/storybook/", "permanent": true }
