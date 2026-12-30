@@ -65,7 +65,11 @@ test("phones can switch to the sidebar and restore Menu from the profile", async
     await page.goto("https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/select_entry.php");
     const nav = page.frameLocator("frame[src*='IN_INQ_STU.php']");
     const mode = nav.locator("#ccxp-lite-profile-mode");
-    await nav.locator(".ccxp-lite-menu-return").tap();
+    await nav.locator(".ccxp-lite-menu-heading").waitFor();
+    expect(await nav.locator(".ccxp-lite-menu-return").count()).toBe(0);
+    await nav.locator(".ccxp-lite-profile-trigger").tap();
+    expect(await mode.inputValue()).toBe("layered");
+    await mode.selectOption("classic");
     await nav.locator(".ccxp-lite-profile-trigger").tap();
     expect(await mode.inputValue()).toBe("classic");
     await mode.selectOption("layered");
@@ -73,7 +77,7 @@ test("phones can switch to the sidebar and restore Menu from the profile", async
       "layered",
     );
     await page.reload();
-    await nav.locator(".ccxp-lite-menu-return").waitFor();
+    await nav.locator(".ccxp-lite-menu-heading").waitFor();
     expect(await mode.inputValue()).toBe("layered");
     expect(await page.locator("frameset[cols]").getAttribute("cols")).toBe("*,0");
   }, true);

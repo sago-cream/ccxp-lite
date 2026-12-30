@@ -387,11 +387,12 @@ export async function captureNarrowHome(
       await pinnedMore.press("Space");
       assert.equal(await visible.count(), 4);
     }
-    const returnToSidebar = nav.locator(".ccxp-lite-menu-return");
-    if (assertHead && (await returnToSidebar.count()) > 0) {
+    if (assertHead) {
+      assert.equal(await nav.locator(".ccxp-lite-menu-return").count(), 0);
       const heading = await nav.locator(".ccxp-lite-menu-heading").boundingBox();
       assert.ok(heading && heading.x >= 0 && heading.x + heading.width <= 375);
-      await returnToSidebar.click();
+      await nav.locator(".ccxp-lite-profile-trigger").click();
+      await setProfileMenuMode(nav.locator("#ccxp-lite-profile-mode"), "classic");
       assert.equal(
         await nav
           .locator(".ccxp-lite-sidebar-shell")
