@@ -279,7 +279,7 @@
         Number.isFinite(current.updatedAt) &&
         current.updatedAt >= message.value.updatedAt
       ) {
-        return;
+        return { conflict: current };
       }
       return (await setStoredValue(message.key, message.value))
         ? undefined

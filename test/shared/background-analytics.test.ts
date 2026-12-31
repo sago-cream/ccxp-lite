@@ -173,57 +173,98 @@ describe("background analytics delivery", () => {
 });
 
 describe("favorites startup migration", () => {
-  test.each(["addition", "removal", "first save", "no conflict", "malformed record"])(
-    "handles a delayed startup reply with %s",
-    async (action) => {
-      const { listeners, storage } = createBackground();
-      const { window } = createTestWindow();
-      loadModules(window, menuModulePaths);
-      const api = requireValue(window.CCXP_LITE.sidebarFavorites);
-      const key = api.FAVORITES_STORAGE_KEY;
-      const oldIds = action === "removal" ? ["grades"] : [];
-      if (action !== "first save") {
-        storage[key] =
-          action === "malformed record"
-            ? { version: 1, updatedAt: 5 }
-            : { version: 1, updatedAt: 1, ids: oldIds };
-        window.localStorage.setItem(key, JSON.stringify({ version: 1, updatedAt: 2, ids: oldIds }));
+  test.each([
+    "addition",
+    "removal",
+    "first save",
+    "tie",
+    "later event",
+    "later local save",
+    "legacy duplicates",
+    "no conflict",
+    "malformed record",
+  ])("handles a delayed startup reply with %s", async (action) => {
+    const { listeners, storage } = createBackground();
+    const { window } = createTestWindow();
+    loadModules(window, menuModulePaths);
+    const api = requireValue(window.CCXP_LITE.sidebarFavorites);
+    const key = api.FAVORITES_STORAGE_KEY;
+    const route = { label: "Grades", href: "/grades", target: "main" };
+    const link = { ...route, id: api.createLinkId(route), legacyId: api.createLegacyLinkId(route) };
+    const oldIds = action === "removal" ? [link.id] : [];
+    const subscription = vi.spyOn(window.chrome.storage.onChanged, "addListener");
+    if (action !== "first save") {
+      storage[key] =
+        action === "malformed record"
+          ? { version: 1, updatedAt: 5 }
+          : { version: 1, updatedAt: 1, ids: oldIds };
+      window.localStorage.setItem(key, JSON.stringify({ version: 1, updatedAt: 2, ids: oldIds }));
+    }
+    const dispatch = (message: unknown, done: (value?: unknown) => void) => {
+      for (const listener of listeners) {
+        listener(message, {}, done);
       }
-      const dispatch = (message: unknown, done: (value?: unknown) => void) => {
-        for (const listener of listeners) {
-          listener(message, {}, done);
-        }
-      };
-      const newer = { version: 1, updatedAt: 3, ids: action === "removal" ? [] : ["grades"] };
-      window.chrome.runtime.sendMessage = ((
-        message: { type: string },
-        done: (value?: unknown) => void,
-      ) => {
-        dispatch(message, (value) => {
-          if (
-            action !== "malformed record" &&
-            action !== "no conflict" &&
-            message.type === "ccxp-lite:favorites-get"
-          ) {
-            // Another tab commits its toggle before this tab receives the older reply.
-            dispatch({ type: "ccxp-lite:favorites-set", key, value: newer }, () => {
-              done(value);
-            });
-          } else {
+    };
+    const newer = {
+      version: 1,
+      updatedAt: action === "tie" ? 2 : 3,
+      ids: action === "removal" ? [] : [link.id],
+    };
+    if (action === "legacy duplicates") {
+      newer.ids = [link.legacyId, link.legacyId.replace("/grades", "/grades?sid=old&token=old")];
+    }
+    const latest = { version: 1, updatedAt: 4, ids: ["other"] };
+    window.chrome.runtime.sendMessage = ((
+      message: { type: string },
+      done: (value?: unknown) => void,
+    ) => {
+      dispatch(message, (value) => {
+        if (
+          action !== "malformed record" &&
+          action !== "no conflict" &&
+          message.type === "ccxp-lite:favorites-get"
+        ) {
+          // Another tab commits its toggle before this tab receives the older reply.
+          dispatch({ type: "ccxp-lite:favorites-set", key, value: newer }, () => {
             done(value);
+          });
+        } else {
+          if (action === "later event" || action === "later local save") {
+            window.localStorage.setItem(key, JSON.stringify(latest));
           }
-        });
-      }) as typeof window.chrome.runtime.sendMessage;
-      await new Promise<void>((resolve) => {
-        api.initializeFavorites(resolve);
+          if (action === "later event") {
+            storage[key] = latest;
+            requireValue(subscription.mock.calls[0]?.[0])({ [key]: { newValue: latest } }, "local");
+          }
+          done(value);
+        }
       });
-      expect(storage[key]).toEqual(
-        action === "no conflict" || action === "malformed record"
-          ? { version: 1, updatedAt: 2, ids: oldIds }
-          : newer,
-      );
-    },
-  );
+    }) as typeof window.chrome.runtime.sendMessage;
+    await new Promise<void>((resolve) => {
+      api.initializeFavorites(resolve);
+    });
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve, undefined);
+    });
+    const migrated = action === "no conflict" || action === "malformed record";
+    const expected = migrated ? { version: 1, updatedAt: 2, ids: oldIds } : newer;
+    const winner = action === "later event" ? latest : expected;
+    expect(storage[key]).toEqual(winner);
+    if (action === "legacy duplicates") {
+      expect(api.isFavoriteLink(link)).toBe(true);
+      const cancel = vi.fn(async () => await Promise.resolve(false));
+      await api.confirmFavoriteRemoval(link, cancel);
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual({
+        ...winner,
+        ids: [link.legacyId, link.legacyId],
+      });
+      return;
+    }
+    const visible = action === "later local save" ? latest : winner;
+    expect(api.isFavoriteLink(link)).toBe(visible.ids.includes(link.id));
+    expect(JSON.parse(window.localStorage.getItem(key) ?? "null")).toEqual(visible);
+  });
 });
 
 test("checks the assistant on each request without forwarding course details or reporting analytics", () => {
