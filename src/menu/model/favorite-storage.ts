@@ -249,17 +249,33 @@
       notifyFavoriteSubscribers();
     }
 
-    async function persistFavoriteEnvelope(
+    async function migrateFavoriteEnvelope(
       favoriteEnvelope: Readonly<FavoriteStorageEnvelope>,
-      migration = false,
-    ) {
-      const response = await sendFavoriteStorageMessage<{ migrationBaseline?: string }>({
+    ): Promise<ReadonlySet<string>> {
+      const response = await sendFavoriteStorageMessage<{
+        conflict?: FavoriteStorageEnvelope;
+        migrationBaseline?: string;
+      }>({
         type: "ccxp-lite:favorites-set",
         key: FAVORITES_STORAGE_KEY,
         value: favoriteEnvelope,
-        migration,
+        migration: true,
       });
-      migrationBaseline = areFavoritesLoaded() ? undefined : response?.migrationBaseline;
+      if (areFavoritesLoaded()) {
+        return favoriteState.ids;
+      }
+      migrationBaseline = response?.migrationBaseline;
+      // A competing save can win the migration before its storage event arrives.
+      const winner = readFavoriteEnvelopeFromStorageValue(response?.conflict);
+      if (winner) {
+        const scoped = readScopedFavoriteEnvelope();
+        if (scoped && scoped.updatedAt > winner.updatedAt) {
+          return new Set(scoped.ids);
+        }
+        writeFavoriteEnvelopeToScopedStorage(winner);
+        return new Set(winner.ids);
+      }
+      return new Set(favoriteEnvelope.ids);
     }
 
     async function readFavoritesFromStorage(): Promise<ReadonlySet<string>> {
@@ -274,7 +290,7 @@
           canonicalEnvelope === undefined ||
           preferredEnvelope.updatedAt > canonicalEnvelope.updatedAt
         ) {
-          await persistFavoriteEnvelope(preferredEnvelope, true);
+          return await migrateFavoriteEnvelope(preferredEnvelope);
         }
         if (
           scopedEnvelope === undefined ||
@@ -290,8 +306,7 @@
       }
       const migratedEnvelope = createFavoriteStorageEnvelope(migratedFavorites, 0);
       writeFavoriteEnvelopeToScopedStorage(migratedEnvelope);
-      await persistFavoriteEnvelope(migratedEnvelope, true);
-      return migratedFavorites;
+      return await migrateFavoriteEnvelope(migratedEnvelope);
     }
 
     async function readCanonicalFavoriteEnvelope(): Promise<FavoriteStorageEnvelope | undefined> {
