@@ -15,6 +15,34 @@ const loginBootstrapModulePaths = [
 ];
 
 describe("main bootstrap login path", () => {
+  test("adds a device-width viewport only when the page has none", () => {
+    for (const existing of [undefined, "width=1024"]) {
+      const { window } = createTestWindow(
+        createLoginHtml(),
+        "https://www.ccxp.nthu.edu.tw/ccxp/INQUIRE/",
+      );
+      const document = window.document as unknown as Document;
+      if (existing !== undefined) {
+        const meta = document.createElement("meta");
+        meta.name = "viewport";
+        meta.content = existing;
+        document.head.append(meta);
+      }
+      window.fetch = vi
+        .fn()
+        .mockRejectedValue(
+          new Error("captcha fetch disabled in test"),
+        ) as unknown as typeof window.fetch;
+
+      loadModules(window, loginBootstrapModulePaths);
+
+      const viewports = [...document.querySelectorAll<HTMLMetaElement>('meta[name="viewport"]')];
+      expect(viewports.map((meta) => meta.content)).toEqual([
+        existing ?? "width=device-width, initial-scale=1",
+      ]);
+    }
+  });
+
   test("keeps legacy frames hidden until the sidebar is applied", async () => {
     const { window } = createTestWindow(
       undefined,
@@ -493,6 +521,7 @@ test.each([
     "src/main/home.ts",
     "src/main/bootstrap.ts",
   ]);
+  expect(doc.querySelector('meta[name="viewport"]')).toBeNull();
   expect(doc.body.innerHTML).toBe(before);
   expect(doc.querySelector("button, input")).toBe(control);
   expect(doc.body.style.getPropertyPriority("color")).toBe("important");

@@ -127,6 +127,17 @@
     );
   };
 
+  // Legacy pages otherwise use a desktop layout viewport on phones. Respect the site's own tag.
+  function ensureMobileViewport(doc: Document) {
+    if (doc.querySelector('meta[name="viewport" i]')) {
+      return;
+    }
+    const viewport = doc.createElement("meta");
+    viewport.name = "viewport";
+    viewport.content = "width=device-width, initial-scale=1";
+    doc.head.append(viewport);
+  }
+
   function prepareLegacySurface(
     targetDocument: Document,
     scope: string,
@@ -166,6 +177,7 @@
 
   namespace.uiLegacyStyle = {
     adaptLegacyStyles,
+    ensureMobileViewport,
     isLegacyMainDocument,
     isNativeSurface,
     prepareLegacySurface,

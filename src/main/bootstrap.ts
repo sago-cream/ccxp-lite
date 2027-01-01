@@ -4,7 +4,8 @@
     return;
   }
   const { ensureLoadingSprite, releaseLoadingSprite } = namespace.uiLoading;
-  const { isLegacyMainDocument, isNativeSurface, prepareLegacySurface } = namespace.uiLegacyStyle;
+  const { ensureMobileViewport, isLegacyMainDocument, isNativeSurface, prepareLegacySurface } =
+    namespace.uiLegacyStyle;
   const { shared } = namespace;
   const { sidebar } = namespace;
   const { login } = namespace;
@@ -53,6 +54,7 @@
     }
     const loginSurface = isLoginPage(document);
     if (loginSurface && login) {
+      ensureMobileViewport(document);
       login.preloadCaptcha(document);
       login.simplifyLoginPage(document, {
         retry,
@@ -91,6 +93,8 @@
     if (navFrame.dataset.ccxpLiteListenerAttached === "true") {
       return;
     }
+    // Set the viewport before either frame initializes the shared navigation state.
+    ensureMobileViewport(document);
     const rows = frames.top?.parentElement;
     const originalRows = rows?.getAttribute("rows") ?? undefined;
     const originalColumns = columns.getAttribute("cols");
@@ -287,6 +291,9 @@
       mainDocument.body.classList.contains(TOKENS.mainClass)
     ) {
       return;
+    }
+    if (mainDocument === document) {
+      ensureMobileViewport(mainDocument);
     }
     namespace.simplifyServiceNotices?.(mainDocument, () => findFrames().nav, readSidebarVariant);
     prepareLegacySurface(mainDocument, "main");

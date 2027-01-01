@@ -157,6 +157,7 @@ declare global {
     uiLegacyStyle?: {
       adaptLegacyStyles: (rootNode: Node | undefined) => void;
       isNativeSurface: (doc: Document) => boolean;
+      ensureMobileViewport: (doc: Document) => void;
       isLegacyMainDocument: (doc: Document) => boolean;
       prepareLegacySurface: (
         targetDocument: Document,
